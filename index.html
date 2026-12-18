@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://tuojlwdfqoiohkkcuqqj.supabase.co" crossorigin><meta charset="utf-8"><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تمكين معلم V16.7.1 – لوحة التطبيق العملي</title><style>
+<!doctype html><html lang="ar" dir="rtl"><head><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://tuojlwdfqoiohkkcuqqj.supabase.co" crossorigin><meta charset="utf-8"><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تمكين معلم V16.7.2 – لوحة التطبيق العملي</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f1f6f5;color:#244a54;font:16px Tahoma,Arial,sans-serif}button,input{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:12px 18px;background:#244a54;color:white}button:disabled{opacity:.5;cursor:default}input{width:100%;padding:13px;border:1px solid #c9d8d5;border-radius:9px;margin:8px 0 16px}label{font-weight:bold}h1,h2,h3{margin:0 0 15px}p{line-height:1.8} .login{max-width:440px;margin:7vh auto;padding:32px;background:white;border-radius:24px;box-shadow:0 15px 50px #244a5415} .brand{text-align:center}.brand img{width:110px;border-radius:12px}.muted{color:#607875;font-size:14px}.layout{display:grid;grid-template-columns:250px 1fr;min-height:100vh}aside{background:#244a54;color:white;padding:25px}aside button{display:block;width:100%;text-align:right;margin:8px 0;background:#ffffff12}aside img{width:75px;border-radius:8px}main{padding:30px;min-width:0}.hero{background:linear-gradient(120deg,#244a54,#527b48);color:white;padding:28px;border-radius:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px;margin:20px 0}.tile{background:white;padding:20px;border:1px solid #dce7e3;border-radius:15px}.number{font-size:30px;font-weight:bold;color:#527b48}.notice{background:#fff7e6;padding:14px;border-radius:10px;color:#78551b;line-height:1.7}table{width:100%;border-collapse:collapse;background:white}td,th{padding:12px;text-align:right;border-bottom:1px solid #e0e9e5}.scroll{overflow:auto}[hidden]{display:none!important}@media(max-width:700px){.layout{display:block}aside{padding:15px}aside nav{display:flex;overflow:auto;gap:6px}aside button{white-space:nowrap;width:auto}main{padding:15px}.login{margin:20px 12px;padding:24px}}
 aside img{width:105px}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.metrics h3{font-size:17px}.toolbar{margin:18px 0}.toolbar input{max-width:420px}@media(max-width:1000px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:400px){.metrics{grid-template-columns:1fr}}.personal{display:flex;gap:24px;align-items:center;margin:20px 0;padding:24px;background:white;border-radius:18px;border:1px solid #dce7e3}.avatar{width:112px;height:112px;border-radius:50%;object-fit:cover;background:#e3eee9}.avatarFallback{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:#e3eee9;font-size:40px;color:#527b48}.personal input{max-width:350px}.personal h2{color:#244a54}@media(max-width:600px){.personal{flex-direction:column;text-align:center}} .scheduleFilters{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0;align-items:end}.scheduleFilters label{flex:1;min-width:150px}.scheduleFilters select{display:block;width:100%;padding:10px;margin-top:8px;border:1px solid #c9d8d5;border-radius:8px;background:white;color:inherit;font:inherit}.scheduleDay{margin:14px 0}.scheduleToday{border:2px solid #527b48}textarea{display:block;width:100%;font:inherit;padding:12px;border:1px solid #c9d8d5;border-radius:9px;margin:8px 0 16px} .tile{margin-bottom:12px} .scheduleFilters input{margin:8px 0;max-width:190px}.scheduleFilters select{min-width:180px}#content textarea{min-height:80px} .aiLessonBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}.aiLessonBar p{margin:0;flex:1;min-width:180px}.aiLessonBar button{background:#527b48}@media(max-width:600px){.aiLessonBar button{width:100%}} 
 .parentPortal{max-width:1100px;margin:auto;padding:24px}.parentPortal .brand img{width:100px}.parentPortal .hero{margin:20px 0}.parentPortal .portalLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.portalLink{display:block;background:white;border:1px solid #dce7e3;border-radius:15px;padding:20px;color:#244a54;text-decoration:none}.portalLink strong{display:block;margin-bottom:10px}.portalLink:hover,.portalLink:focus-visible{border-color:#527b48;outline:2px solid #527b48}.portalEntry{display:block;text-align:center;padding:12px;color:#244a54;font-weight:bold}.parentPortal .scheduleFilters label{min-width:130px}.parentPortal .scheduleFilters select{min-width:0}@media(max-width:600px){.parentPortal{padding:12px}.parentPortal .hero{padding:18px}.parentPortal .scheduleFilters label{flex-basis:100%}.parentPortal .scheduleFilters button{width:100%}}
@@ -1227,59 +1227,106 @@ async function ilSigned(resource){
  if(u.origin!=='https://tuojlwdfqoiohkkcuqqj.supabase.co'||!u.pathname.startsWith('/storage/v1/object/sign/'))throw Error('مسار المصدر غير مطابق للمكتبة.');
  return u.href;
 }
-async function ilPdfPreview(resource,pageNo){return (await ilPdfPreviews(resource,[pageNo]))[0]}
-async function ilPdfPreviews(resource,pageNos){
+// V16.7.2: bounded partial PDF reading, progress and specific errors.
+async function ilPdfPreview(resource,pageNo,onProgress){return (await ilPdfPreviews(resource,[pageNo],onProgress))[0]}
+async function ilPdfPreviews(resource,pageNos,onProgress=()=>{}){
  if(!Array.isArray(pageNos)||!pageNos.length||pageNos.length>6||pageNos.some(n=>!Number.isInteger(n)||n<1))throw Error('صفحات غير صالحة.');
  const size=Number(resource.byte_size);
  if(!Number.isSafeInteger(size)||size<1||size>300*1024*1024)throw Error('تعذر التحقق من حجم الملف.');
  const url=await ilSigned(resource);
  const pdfjs=await import(ilPdfBase+'/build/pdf.min.mjs');
  pdfjs.GlobalWorkerOptions.workerSrc=ilPdfBase+'/build/pdf.worker.min.mjs';
- const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),120000);
- let task, totalFetched=0,failed=false;
+ const controller=new AbortController();
+ const budget=(pageNos.length===1?40:100)*1024*1024;
+ let task,totalFetched=0,fatal=null,closing=false,activePage=null,destroyPromise=null;
+ const destroy=()=>{if(task&&!destroyPromise)destroyPromise=Promise.resolve().then(()=>task.destroy()).catch(()=>{});return destroyPromise};
+ const stop=err=>{if(closing)return;if(!fatal)fatal=err;controller.abort();void destroy()};
+ const timer=setTimeout(()=>stop(Error('انتهت مهلة قراءة الكتاب (5 دقائق). أعد المحاولة أو اختر صفحات أقل.')),300000);
+ const progress=t=>onProgress(t);
  async function span(start,end,allowFull=false){
-  const r=await fetch(url,{headers:{Range:'bytes='+start+'-'+(end-1)},signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
-  if(r.status===200&&allowFull&&size<=8*1024*1024){
-   const len=Number(r.headers.get('content-length'));if(len!==size){await r.body?.cancel();throw Error('لم يتأكد حجم الملف.')}
-   const b=new Uint8Array(await r.arrayBuffer());if(b.length!==size)throw Error('لم يصل الملف كاملاً.');return {full:true,b};
+  if(fatal||controller.signal.aborted)throw fatal||Error('توقفت قراءة الكتاب.');
+  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||end<=start||end>size)throw Error('نطاق قراءة PDF غير صالح.');
+  // Reserve ranges before fetching, including concurrent requests and retries.
+  for(let attempt=0;attempt<2;attempt++){
+   if(fatal||controller.signal.aborted)throw fatal||Error('توقفت قراءة الكتاب.');
+   totalFetched+=end-start;
+   if(totalFetched>budget)throw Error('بلغت القراءة الجزئية الحد الآمن ('+(budget/1048576)+' ميجابايت). اختر صفحات أقل.');
+   let r;
+   const request=new AbortController(),cancel=()=>request.abort();
+   controller.signal.addEventListener('abort',cancel,{once:true});
+   const requestTimer=setTimeout(cancel,60000);
+   try{
+    r=await fetch(url,{headers:{Range:'bytes='+start+'-'+(end-1)},signal:request.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+    if(r.status===200&&allowFull&&size<=8*1024*1024){
+     const len=Number(r.headers.get('content-length'));if(len!==size)throw Error('لم يتأكد حجم الملف.');
+     const bytes=new Uint8Array(await r.arrayBuffer());if(bytes.length!==size)throw Error('لم يصل الملف كاملاً.');return {full:true,b:bytes};
+    }
+    if(r.status===429||r.status>=500){const e=Error('تعذرت قراءة جزء من الكتاب (HTTP '+r.status+').');e.retryable=true;throw e}
+    if(r.status!==206)throw Error('تعذرت القراءة الجزئية من المستودع (HTTP '+r.status+'). لم يتم تحميل الكتاب الكامل.');
+    const range=r.headers.get('content-range');
+    if(range&&range!=='bytes '+start+'-'+(end-1)+'/'+size)throw Error('تغير حجم الملف أو نطاقه.');
+    const bytes=new Uint8Array(await r.arrayBuffer());
+    if(bytes.length!==end-start){const e=Error('لم يصل نطاق الملف كاملاً.');e.retryable=true;throw e}
+    return {full:false,b:bytes};
+   }catch(e){
+    try{await r?.body?.cancel()}catch{}
+    if(fatal||controller.signal.aborted)throw fatal||Error('توقفت قراءة الكتاب.');
+    const retryable=e?.retryable||e?.name==='TypeError'||request.signal.aborted;
+    if(!retryable||attempt===1)throw request.signal.aborted?Error('استغرق تنزيل جزء من الكتاب أكثر من دقيقة. تحقق من الاتصال وأعد المحاولة.'):e;
+    progress('إعادة محاولة تنزيل جزء من الكتاب…');
+    await new Promise(resolve=>setTimeout(resolve,700));
+   }finally{clearTimeout(requestTimer);controller.signal.removeEventListener('abort',cancel)}
   }
-  if(r.status!==206){await r.body?.cancel();throw Error('المستودع لا يدعم القراءة الجزئية لهذا الملف؛ لم يتم تحميل الكتاب الكامل.')}
-  const range=r.headers.get('content-range');if(range&&range!=='bytes '+start+'-'+(end-1)+'/'+size){await r.body?.cancel();throw Error('تغير حجم الملف أو نطاقه.')}
-  totalFetched+=end-start;if(totalFetched>(pageNos.length===1?30:65)*1024*1024){await r.body?.cancel();throw Error('تجاوزت معاينة الصفحة حد التنزيل الجزئي.')}
-  const b=new Uint8Array(await r.arrayBuffer());if(b.length!==end-start)throw Error('لم يصل نطاق الملف كاملاً.');return {full:false,b};
  }
  try{
+  progress('جارٍ فتح الكتاب بالقراءة الجزئية…');
   const first=await span(0,Math.min(65536,size),true);
   if(!new TextDecoder().decode(first.b.subarray(0,1024)).includes('%PDF-'))throw Error('الملف ليس PDF صالحاً.');
-  const opts={isEvalSupported:false,disableAutoFetch:true,disableStream:true,rangeChunkSize:262144,verbosity:0,cMapUrl:ilPdfBase+'/cmaps/',cMapPacked:true,standardFontDataUrl:ilPdfBase+'/standard_fonts/'};
+  const opts={isEvalSupported:false,disableAutoFetch:true,disableStream:true,rangeChunkSize:524288,verbosity:0,cMapUrl:ilPdfBase+'/cmaps/',cMapPacked:true,standardFontDataUrl:ilPdfBase+'/standard_fonts/'};
   if(first.full||first.b.length===size)task=pdfjs.getDocument({...opts,data:first.b});
   else{
    class Ranged extends pdfjs.PDFDataRangeTransport{
     constructor(){super(size,first.b,true)}
-    requestDataRange(start,end){span(start,end).then(x=>{if(!controller.signal.aborted&&!failed)this.onDataRange(start,x.b)}).catch(()=>{failed=true;task?.destroy().catch(()=>{})})}
-    abort(){controller.abort()}
+    requestDataRange(start,end){span(start,end).then(x=>{if(!closing&&!fatal&&!controller.signal.aborted)this.onDataRange(start,x.b)}).catch(e=>stop(e))}
+    abort(){if(!closing&&!fatal)stop(Error('توقفت القراءة الجزئية للكتاب.'))}
    }
    task=pdfjs.getDocument({...opts,range:new Ranged()});
   }
-  const abort=()=>task?.destroy().catch(()=>{});controller.signal.addEventListener('abort',abort,{once:true});
-  if(controller.signal.aborted)throw Error('انتهت مهلة القراءة.');
+  if(fatal)throw fatal;
   const doc=await task.promise;
   const results=[],limit=Math.min(1350000,Math.floor(4900000/pageNos.length));
-  for(const pageNo of pageNos){
+  for(const [i,pageNo] of pageNos.entries()){
+   activePage=pageNo;
+   if(fatal)throw fatal;
    if(pageNo>doc.numPages)throw Error('رقم الصفحة خارج الملف. عدد صفحات PDF: '+doc.numPages);
    const page=await doc.getPage(pageNo),base=page.getViewport({scale:1});
-   const viewport=page.getViewport({scale:Math.min(4,2300/Math.max(base.width,base.height))});
-   const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
-   try{
-    await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport}).promise;
-    let img=canvas.toDataURL('image/jpeg',.86);
-    for(const q of [.75,.65,.55,.45]){if(img.length<=limit)break;img=canvas.toDataURL('image/jpeg',q)}
-    if(img.length>limit)throw Error('صورة الصفحة كبيرة؛ اختر عدداً أقل من الصفحات.');
-    results.push({image:img,total:doc.numPages});
-   }finally{canvas.width=canvas.height=1;page.cleanup?.()}
+   for(let attempt=0;attempt<2;attempt++){
+    if(fatal)throw fatal;
+    progress('جارٍ تجهيز صفحة PDF '+pageNo+' ('+(i+1)+' من '+pageNos.length+')'+(attempt?' — إعادة المحاولة':'')+'…');
+    const maxSide=attempt?1500:2000;
+    const viewport=page.getViewport({scale:Math.min(4,maxSide/Math.max(base.width,base.height))});
+    const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+    try{
+     const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw Error('تعذر تجهيز مساحة الرسم.');
+     await page.render({canvasContext:ctx,viewport}).promise;
+     if(fatal)throw fatal;
+     let img=canvas.toDataURL('image/jpeg',.82);
+     for(const q of [.72,.62,.52,.42]){if(img.length<=limit)break;img=canvas.toDataURL('image/jpeg',q)}
+     if(img.length>limit)throw Error('صورة الصفحة كبيرة؛ اختر عدداً أقل من الصفحات.');
+     if(!img.startsWith('data:image/jpeg;base64,')||img.length<100)throw Error('تعذر إنتاج صورة الصفحة.');
+     results.push({image:img,total:doc.numPages});break;
+    }catch(e){
+     if(fatal)throw fatal;
+     if(attempt||!(e?.name==='RenderingCancelledException'||/rendering cancelled/i.test(e?.message||'')))throw e;
+    }finally{canvas.width=canvas.height=1;page.cleanup?.()}
+   }
   }
+  if(fatal)throw fatal;
   return results;
- }finally{clearTimeout(timer);try{await task?.destroy()}catch{}controller.abort()}
+ }catch(e){
+  const detail=fatal||e;
+  throw Error((activePage?'تعذر تجهيز صفحة PDF '+activePage+': ':'تعذر فتح الكتاب: ')+(detail?.message||'خطأ غير معروف.'));
+ }finally{closing=true;clearTimeout(timer);controller.abort();await destroy()}
 }
 const vbColors=['#087985','#a7670b','#31804a','#7050a3','#166d9e','#67811e','#a82b60'];
 const vbDefaultTimes=[5,5,15,5,5,5,5];
@@ -1321,7 +1368,7 @@ function vbStudent(plan,title,times){
 
 async function ilWorkspace(host,r){
  const panel=el('section',undefined,'tile ilWorkspace'),head=el('div',undefined,'ilHero');
- head.append(el('h2','التطبيق الذكي للمؤشرات — V16.7.1'),el('p','ممارسات تدريسية مرتبطة بنواتج التعلم ومصادر الدرس. لا يغيّر التحضير السابق أو نتيجة الزيارة الصفية.'));
+ head.append(el('h2','التطبيق الذكي للمؤشرات — V16.7.2'),el('p','ممارسات تدريسية مرتبطة بنواتج التعلم ومصادر الدرس. لا يغيّر التحضير السابق أو نتيجة الزيارة الصفية.'));
  panel.append(head);host.append(panel);
  const status=el('p','جارٍ ربط بيانات الدرس والمكتبة…','notice');status.setAttribute('role','status');panel.append(status);
  const sourceBox=el('section',undefined,'ilSources'),stage=el('div',undefined,'ilPlan');panel.append(sourceBox,stage);
@@ -1381,7 +1428,7 @@ async function ilWorkspace(host,r){
     if(selected.length>=6)throw Error('الحد الأقصى ست صفحات لكل توليد.');
     if(selected.some(x=>x.resource_id===d.id&&x.page===p))throw Error('الصفحة مضافة مسبقاً.');
     msg('جارٍ قراءة الصفحة '+p+' من '+sourceLabel(d)+'…');
-    const result=await ilPdfPreview(d,p);
+    const result=await ilPdfPreview(d,p,t=>{if(alive())msg(t)});
     if(!alive())return;
     if(selected.reduce((n,x)=>n+x.image.length,0)+result.image.length>5200000)throw Error('تجاوزت الصفحات حجم التوليد؛ احذف إحدى الصفحات وجرب مجدداً.');
     selected.push({resource_id:d.id,revision:d.revision,page:p,image:result.image,total:result.total});if(t==='book')useAuto=false;drawSources();msg('تمت معاينة الصفحة. تحقق من ارتباطها بموضوع الدرس قبل التوليد.');
@@ -1405,7 +1452,7 @@ async function ilWorkspace(host,r){
   if(selected.some(x=>x.resource_id===d.id))return;
   if(selected.length+autoIndex.pages.length>6)throw Error('عدد الصفحات مع الفهرس يتجاوز 6؛ أزل صفحات أخرى أو اختر يدوياً.');
   msg('جارٍ استدعاء '+autoIndex.pages.length+' صفحة مرتبطة بالموضوع…');
-  const images=await ilPdfPreviews(d,autoIndex.pages);
+  const images=await ilPdfPreviews(d,autoIndex.pages,t=>{if(alive())msg(t)});
   if(!alive())return;
   if(selected.reduce((n,x)=>n+x.image.length,0)+images.reduce((n,x)=>n+x.image.length,0)>5200000)throw Error('تجاوزت الصور حد التوليد؛ اختر صفحات أقل.');
   autoIndex.pages.forEach((p,i)=>selected.push({resource_id:d.id,revision:d.revision,page:p,image:images[i].image,total:images[i].total}));
