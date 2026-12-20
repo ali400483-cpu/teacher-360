@@ -164,8 +164,18 @@ async function t360EjtazSkillWorkspace(book){
  async function process(){
   if(!window.confirm('تحليل دفعات الدروس الناقصة باستخدام أول وآخر صفحة لكل درس. سيتم حفظ المسودات تلقائيًا. لا تُنشر الأسئلة. هل تبدأ؟'))return;
   stop=false;confirmReview=false;
+  const attempts=new Map();
+  const qualityCode=code=>typeof code==='string'&&(code.startsWith('invalid_skills')||code==='ai_incomplete');
   while(alive()&&!stop){
-   await load();const batch=state.lessons.filter(pending).slice(0,2);if(!batch.length){msg('لا توجد دفعات قابلة للاستكمال الآن. راجع المسودات والحالات.');break;}
+   await load();
+   const next=state.lessons.filter(pending).filter(l=>(attempts.get(l.lesson_id)||0)<2);
+   const retry=next.find(l=>qualityCode(l.job?.error_code));
+   const batch=retry?[retry]:next.slice(0,2);
+   if(!batch.length){
+    const deferred=state.lessons.filter(l=>pending(l)&&(attempts.get(l.lesson_id)||0)>=2).length;
+    msg(deferred?'تم حفظ الدروس الناجحة؛ '+deferred+' درسًا يحتاج مراجعة أو استكمالًا لاحقًا بسبب فحوص الجودة. لم تُعتمد مسوداتها.':'لا توجد دفعات قابلة للاستكمال الآن. راجع المسودات والحالات.');
+    break;
+   }
    const pages=[...new Set(batch.flatMap(l=>l.pages))].sort((a,b)=>a-b);
    msg('جارٍ تجهيز عينة الصفحات للدروس: '+batch.map(l=>l.lesson_title).join('، '));
    const a=await ilPdfPreviews(state.source,pages,t=>msg(t));
@@ -173,14 +183,24 @@ async function t360EjtazSkillWorkspace(book){
    if(!Array.isArray(a)||a.length!==pages.length||a.some(x=>!x?.image||x.total!==state.total_pages))throw Error('تعذر التحقق من صفحات المصدر.');
    const data=batch.flatMap(l=>l.pages.map(n=>({lesson_id:l.lesson_id,page:n,image:a[pages.indexOf(n)].image})));
    const rev=state.source_revision;
-   msg('جارٍ تحليل '+batch.length+' درسًا وحفظ مسوداتهما…');
+   for(const l of batch)attempts.set(l.lesson_id,(attempts.get(l.lesson_id)||0)+1);
+   msg(retry?'إعادة تحليل الدرس منفردًا بعد فحص الجودة…':'جارٍ تحليل '+batch.length+' درسًا وحفظ المسودات…');
    const r=await db.functions.invoke('t360-ai-ejtaz-skills',{body:{resource_id:book.id,source_revision:rev,lesson_ids:batch.map(l=>l.lesson_id),pages:data}});
    await load();draw();
-   if(r.error||r.data?.error){let d=r.data;try{if(r.error?.context?.json)d=await r.error.context.json()}catch{}const code=d?.error||batch.map(l=>state.lessons.find(x=>x.lesson_id===l.lesson_id)?.job?.error_code).find(Boolean)||'تعذر الاتصال بالدالة';throw Error(code==='daily_limit'?'بلغت السعة اليومية المشتركة. المسودات محفوظة؛ استكمل لاحقًا.':'توقفت الدفعات: '+code+' — حدّث الحالة ثم استأنف بعد التحقق.');}
    if(state.source_revision!==rev)throw Error('تغير إصدار المصدر.');
-   if(!batch.every(l=>state.lessons.find(x=>x.lesson_id===l.lesson_id)?.job?.state==='draft'))throw Error('لم تُحفظ كل المسودات. حدّث الحالة قبل إعادة المحاولة.');
-   msg('حُفظت المسودات. '+(Number.isInteger(r.data?.remaining)?'الطلبات المتبقية اليوم '+r.data.remaining:''));
+   const missing=batch.map(l=>state.lessons.find(x=>x.lesson_id===l.lesson_id)).filter(l=>l?.job?.state!=='draft');
+   const qualityOnly=missing.length>0&&missing.every(l=>l?.job?.state==='failed'&&qualityCode(l.job.error_code));
+   if(r.error||r.data?.error){
+    let d=r.data;try{if(r.error?.context?.json)d=await r.error.context.json()}catch{}
+    const code=d?.error||missing.map(l=>l?.job?.error_code).find(Boolean)||'تعذر الاتصال بالدالة';
+    if(code==='daily_limit')throw Error('بلغت السعة اليومية المشتركة. المسودات محفوظة؛ استكمل لاحقًا.');
+    if(!qualityOnly)throw Error('توقفت الدفعات: '+code+' — حدّث الحالة ثم استأنف بعد التحقق.');
+   }
+   if(missing.length&&!qualityOnly)throw Error('لم تُحفظ كل المسودات. حدّث الحالة قبل إعادة المحاولة.');
+   const deferred=missing.filter(l=>(attempts.get(l.lesson_id)||0)>=2).length;
+   msg(deferred?'حُفظت المسودات الصحيحة؛ تخطينا '+deferred+' درسًا مؤقتًا بعد محاولتين غير ناجحتين وسنستكمل البقية.':missing.length?'حُفظت النتائج الصحيحة؛ ستُعاد الدروس غير المجتازة منفردة.':'حُفظت المسودات. '+(Number.isInteger(r.data?.remaining)?'الطلبات المتبقية اليوم '+r.data.remaining:''));
    if(stop){msg('تم التوقف بعد الدفعة. التقدم محفوظ.');break}
+   if(r.data?.remaining===0){msg('انتهت السعة اليومية المشتركة. المسودات محفوظة ويمكن الاستكمال لاحقًا.');break}
   }
  }
  function edit(parent,k,field,label,area=false){
@@ -211,7 +231,7 @@ async function t360EjtazSkillWorkspace(book){
    const d=el('details');d.className='kv2Card';const job=l.job;const st=l.existing_count?'مهارات موجودة ('+l.existing_count+')':!l.eligible?'نطاق غير صالح':job?.state==='draft'?'مسودة جاهزة':job?.state==='failed'?'تعذر التحليل':job?.state==='processing'?'قيد المعالجة':'بانتظار التحليل';
    d.append(el('summary',l.unit_title+' — '+l.lesson_title+' | PDF '+l.start_page+'–'+l.end_page+' | '+st));
    if(l.eligible){button(d,'فتح صفحة بداية الدرس',()=>openPage(l.start_page));}
-   if(job?.error_code)d.append(el('p','الخطأ: '+job.error_code,'notice'));
+   if(job?.error_code){const why={invalid_skills:'لم تجتز المسودة التحقق',invalid_skills_missing_lesson:'لم يُرجع المحلل مهارات الدرس',invalid_skills_duplicate_lesson:'تكرر معرف الدرس',invalid_skills_summary:'الملخص أو الملاحظات غير صالحة',invalid_skills_count:'عدد المهارات غير صالح',invalid_skills_fields:'نقص في الاسم أو الهدف أو الشاهد',invalid_skills_level:'مستوى معرفي غير صالح',invalid_skills_source_page:'صفحة الشاهد ليست من العينة',invalid_skills_visual:'بيانات الرسم أو نوعه غير مكتملة',invalid_skills_duplicate:'تكرار المهارات'};d.append(el('p','سبب الحاجة إلى الاستكمال: '+(why[job.error_code]||job.error_code),'notice'));}
    if(l.existing_count){d.append(el('p','المهارات السابقة محفوظة دون تعديل.','muted'));list.append(d);continue}
    if(job?.state!=='draft'||!edits.has(l.lesson_id)){list.append(d);continue}
    const j=edits.get(l.lesson_id);d.append(el('p',job.result.summary||''),el('p','صفحات الشاهد: '+job.pages.join('، ')+' • العينة لا تضمن تغطية كامل الدرس.','muted'));
