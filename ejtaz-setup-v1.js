@@ -9,7 +9,7 @@ async function t360EjtazSetupWorkspace(book){
  const cards=el('div',undefined,'ejSetupGrid'),preview=el('section',undefined,'kv2Card');preview.hidden=true;
  const toolbar=el('div',undefined,'ilControls');host.append(hero,status,toolbar,cards,preview);
  const alive=()=>host.isConnected&&v===version&&member?.role==='admin'&&!member.must_change_password;
- let busy=false,state=null,prepared=null;
+ let busy=false,state=null,prepared=null,fast=null;
  const msg=(t,bad=false)=>{if(alive()){status.textContent=t;status.className=bad?'notice ilError':'notice'}};
  const rpc=async(n,args)=>{const x=await db.rpc(n,args);if(x.error)throw Error(x.error.message);return x.data};
  async function run(fn){
@@ -53,11 +53,14 @@ async function t360EjtazSetupWorkspace(book){
    const c=panel('توزيع المنهج',s.curriculum_years.map(x=>x.year+': '+x.lessons+' عنوان • '+x.central_lessons+' عنوان مركزي').join(' | '),central?'good':'warn');
    c.append(el('p','سجلات المعلمين المكررة لا تُعد حصصًا مستقلة. العام يخص التوزيع فقط.','muted'));
   }else panel('توزيع المنهج','لم يظهر توزيع لهذه المادة والفصل.','warn');
-  const f=panel('فهرسة الكتاب',s.indexed_pages+' / '+(s.index_total||'—')+' صفحة محللة • '+s.indexed_lessons+' درسًا معتمدًا.',s.index_complete?'good':'wait');
+  const f=panel('فهرسة الكتاب',s.indexed_pages+' / '+(s.index_total||'—')+' صفحة محللة • '+s.indexed_lessons+' درسًا معتمدًا.',(s.index_complete||fast?.job?.state==='applied')?'good':'wait');
+  if(fast?.job?.state==='applied')f.append(el('p','خريطة الفهرس السريع معتمدة: '+s.units+' وحدة، '+s.lessons+' درسًا. لم يُحلل محتوى كل صفحة.','muted'));
+  else if(fast?.job?.state==='draft')f.append(el('p','توجد مسودة فهرس سريع محفوظة.','notice'));
+  if(typeof t360EjtazFastWorkspace==='function')button(f,'الفهرسة السريعة من فهرس الكتاب',()=>t360EjtazFastWorkspace(book),!s.units||fast?.job?.state==='applied','');
   if(!s.index_titles)f.append(el('p','الفهرسة الحالية تحتاج توزيعًا مركزيًا معتمدًا مناسبًا لدفعة الكتاب.','notice'));
   button(f,'فتح الفهرسة واستكمالها',()=>biWorkspace(book.id));
   button(f,'الربط المركزي للموضوعات',()=>t360TopicMapWorkspace(book.id));
-  const source=panel('توثيق الإصدار',s.verified_pages?'المصدر موثّق: '+s.verified_pages+' صفحة PDF.':'يُوثق بعد اكتمال الفهرسة ومعاينة أول وآخر صفحة من الإصدار نفسه.',s.verified_pages?'good':'wait');
+  const source=panel('توثيق الإصدار',s.verified_pages?'المصدر موثّق: '+s.verified_pages+' صفحة PDF.':'وثّق الإصدار بمعاينة المصدر عند اعتماد خريطة الفهرس السريع، أو بعد اكتمال الفهرسة التفصيلية.',s.verified_pages?'good':'wait');
   if(!s.verified_pages){
    button(source,'معاينة الغلاف وآخر صفحة',prepareSource,s.index_complete===true);
    button(source,'تأكيد توثيق المصدر',async()=>{
@@ -93,6 +96,7 @@ async function t360EjtazSetupWorkspace(book){
   if(!next||next.resource_id!==book.id||!Array.isArray(next.active_books)||!Array.isArray(next.curriculum_years))throw Error('استجابة غير متوافقة؛ تحقق من ترقية قاعدة البيانات.');
   if(prepared&&prepared.rev!==next.source_revision){prepared=null;preview.hidden=true;preview.replaceChildren();}
   state=next;
+  try{fast=await rpc('t360_ejtaz_fast_state',{p_resource_id:book.id});}catch{fast=null;}
  }
  async function prepareSource(){
   const checked=state;
