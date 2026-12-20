@@ -82,6 +82,7 @@ async function t360EjtazSetupWorkspace(book){
   const map=panel('الوحدات والدروس والمهارات',s.units+' وحدة • '+s.lessons+' درسًا • '+s.skills+' مهارة • '+s.eligible_skills+' مهارة ذات مرجع صالح.',
     s.skills>0&&s.eligible_skills===s.skills?'good':'warn');
   if(!s.skills)map.append(el('p','الفهرسة وحدها لا تنشئ أهداف بنك الأسئلة. يلزم تجهيز خريطة المهارات من محتوى الكتاب ومراجعتها.','notice'));
+  button(map,'التجهيز الذكي للمهارات',()=>t360EjtazSkillWorkspace(book),s.book_ready&&s.lessons>0,'');
   button(map,'التحليل المعرفي V2',()=>t360KnowledgeV2Workspace(book));
   const spec=panel('جدول المواصفات',s.specs+' سجل • '+s.approved_specs+' معتمد • '+s.spec_files+' ملف مواصفات في المكتبة.',s.approved_specs?'good':'warn');
   spec.append(el('p','الجدول المرفوع لا يعني المطابقة أو الاعتماد. يمكن إعداد تدريب مستقل عند عدم توفر مواصفة معتمدة.','muted'));
@@ -122,4 +123,111 @@ async function t360EjtazSetupWorkspace(book){
   preview.scrollIntoView({behavior:'smooth',block:'start'});
  }
  draw();await run(async()=>{await load();msg('هذه حالة المادة الحالية. استكمل المرحلة الناقصة فقط.');});
+}
+
+// Shared lesson-level draft workflow. Existing skills and questions are protected.
+const ejSkillLevels={knowledge:'معرفة',application:'تطبيق',higher_order:'تفكير أعلى'};
+const ejSkillKinds={none:'لا يحتاج رسمًا',number_line:'خط أعداد',fraction_model:'نموذج كسور',geometry:'هندسة',table:'جدول',chart:'رسم بياني',scientific_diagram:'مخطط علمي',process_diagram:'مخطط عملية',experiment_setup:'تمثيل تجربة',other:'رسم آخر'};
+function ejSkillValidate(x,pages){
+ if(!Array.isArray(x)||x.length<1||x.length>6)throw Error('عدد المهارات لكل درس يجب أن يكون بين 1 و6.');
+ const names=new Set();return x.map(k=>{
+  const name=String(k.skill_name||'').trim(),objective=String(k.objective||'').trim(),evidence=String(k.evidence||'').trim(),note=String(k.visual_note||'').trim();
+  if(name.length<2||name.length>200||objective.length<5||objective.length>700||evidence.length<5||evidence.length>500||names.has(name)||!Object.hasOwn(ejSkillLevels,k.cognitive_level)||!pages.includes(Number(k.source_page))||!Object.hasOwn(ejSkillKinds,k.visual_kind)||note.length>500||(k.visual_kind!=='none'&&note.length<5))throw Error('راجع اسم المهارة وهدفها ومستواها وصفحة الشاهد ونوع الرسم: '+name);
+  names.add(name);return {skill_name:name,objective,cognitive_level:k.cognitive_level,source_page:Number(k.source_page),evidence,visual_kind:k.visual_kind,visual_note:note}
+ });
+}
+async function t360EjtazSkillWorkspace(book){
+ if(!member||member.role!=='admin'||member.must_change_password||book?.resource_type!=='book'||book.status==='rejected')return;
+ const v=++version,host=el('section',undefined,'tile ilWorkspace ejSetup ejFast'),root=$('content');root.replaceChildren(host);$('heading').textContent='التجهيز الذكي للمهارات';
+ const hero=el('div',undefined,'ilHero');hero.append(el('h2','خريطة المهارات من الدروس'),el('p',book.subject_name+' • '+book.grade_key+' • الفصل '+(Number(book.semester)===1?'الأول':'الثاني')+' • '+book.original_filename));
+ const summary=el('section',undefined,'kv2Card'),status=el('p','جارٍ التحقق من خريطة الدروس…','notice'),bar=el('div',undefined,'ilControls'),list=el('section',undefined,'kv2Card');
+ status.setAttribute('role','status');status.setAttribute('aria-live','polite');host.append(hero,summary,status,bar,list);
+ let state=null,busy=false,stop=false,confirmReview=false,edits=new Map();
+ const alive=()=>host.isConnected&&v===version&&member?.role==='admin'&&!member.must_change_password;
+ const msg=(t,bad=false)=>{if(alive()){status.textContent=t;status.className=bad?'notice ilError':'notice'}};
+ const rpc=async(n,args)=>{const r=await db.rpc(n,args);if(r.error)throw Error(r.error.message);return r.data};
+ const stale=j=>j?.state==='processing'&&Date.now()-Date.parse(j.updated_at)>480000;
+ const pending=l=>l.eligible&&l.existing_count===0&&(!l.job||l.job.state==='failed'||stale(l.job));
+ function button(parent,t,fn,ok=true,style='ilSecondary',allowBusy=false){const b=el('button',t,style);b.type='button';b.disabled=!ok||(busy&&!allowBusy);b.onclick=allowBusy?fn:()=>run(fn);parent.append(b);return b}
+ async function run(fn){if(!alive()||busy)return;busy=true;draw();try{await fn()}catch(e){msg(e?.message||'تعذر التنفيذ',true)}finally{busy=false;if(alive())draw()}}
+ async function load(){
+  const next=await rpc('t360_ejtaz_skill_state',{p_resource_id:book.id});
+  if(next?.resource_id!==book.id||next.source?.id!==book.id||next.source.storage_path+':'+next.source.revision!==next.source_revision||!Array.isArray(next.lessons))throw Error('تعذر التحقق من خريطة المصدر.');
+  if(state&&state.source_revision!==next.source_revision){edits.clear();confirmReview=false}
+  state=next;
+  for(const l of next.lessons){const old=edits.get(l.lesson_id);if(l.job?.state==='draft'&&Array.isArray(l.job.result?.skills)){
+   if(!old||old.stamp!==l.job.updated_at||old.signature!==l.mapping_signature){confirmReview=false;edits.set(l.lesson_id,{stamp:l.job.updated_at,signature:l.mapping_signature,skills:JSON.parse(JSON.stringify(l.job.result.skills))});}
+  }else edits.delete(l.lesson_id)}
+ }
+ async function openPage(n){const w=window.open('about:blank','_blank');if(!w)throw Error('اسمح بفتح نافذة الكتاب.');try{w.opener=null;w.location.replace((await ilSigned(state.source))+'#page='+n)}catch(e){w.close();throw e}}
+ function unsetReview(){confirmReview=false;const c=list.querySelector('[data-skill-confirm]');if(c)c.checked=false;const b=list.querySelector('[data-skill-apply]');if(b)b.disabled=true;}
+ async function process(){
+  if(!window.confirm('تحليل دفعات الدروس الناقصة باستخدام أول وآخر صفحة لكل درس. سيتم حفظ المسودات تلقائيًا. لا تُنشر الأسئلة. هل تبدأ؟'))return;
+  stop=false;confirmReview=false;
+  while(alive()&&!stop){
+   await load();const batch=state.lessons.filter(pending).slice(0,2);if(!batch.length){msg('لا توجد دفعات قابلة للاستكمال الآن. راجع المسودات والحالات.');break;}
+   const pages=[...new Set(batch.flatMap(l=>l.pages))].sort((a,b)=>a-b);
+   msg('جارٍ تجهيز عينة الصفحات للدروس: '+batch.map(l=>l.lesson_title).join('، '));
+   const a=await ilPdfPreviews(state.source,pages,t=>msg(t));
+   if(!alive()||stop){msg('تم التوقف قبل إرسال دفعة جديدة. التقدم محفوظ.');break;}
+   if(!Array.isArray(a)||a.length!==pages.length||a.some(x=>!x?.image||x.total!==state.total_pages))throw Error('تعذر التحقق من صفحات المصدر.');
+   const data=batch.flatMap(l=>l.pages.map(n=>({lesson_id:l.lesson_id,page:n,image:a[pages.indexOf(n)].image})));
+   const rev=state.source_revision;
+   msg('جارٍ تحليل '+batch.length+' درسًا وحفظ مسوداتهما…');
+   const r=await db.functions.invoke('t360-ai-ejtaz-skills',{body:{resource_id:book.id,source_revision:rev,lesson_ids:batch.map(l=>l.lesson_id),pages:data}});
+   await load();draw();
+   if(r.error||r.data?.error){let d=r.data;try{if(r.error?.context?.json)d=await r.error.context.json()}catch{}const code=d?.error||batch.map(l=>state.lessons.find(x=>x.lesson_id===l.lesson_id)?.job?.error_code).find(Boolean)||'تعذر الاتصال بالدالة';throw Error(code==='daily_limit'?'بلغت السعة اليومية المشتركة. المسودات محفوظة؛ استكمل لاحقًا.':'توقفت الدفعات: '+code+' — حدّث الحالة ثم استأنف بعد التحقق.');}
+   if(state.source_revision!==rev)throw Error('تغير إصدار المصدر.');
+   if(!batch.every(l=>state.lessons.find(x=>x.lesson_id===l.lesson_id)?.job?.state==='draft'))throw Error('لم تُحفظ كل المسودات. حدّث الحالة قبل إعادة المحاولة.');
+   msg('حُفظت المسودات. '+(Number.isInteger(r.data?.remaining)?'الطلبات المتبقية اليوم '+r.data.remaining:''));
+   if(stop){msg('تم التوقف بعد الدفعة. التقدم محفوظ.');break}
+  }
+ }
+ function edit(parent,k,field,label,area=false){
+  const wrap=el('label',undefined,'ejSkillField');wrap.append(el('span',label));
+  const x=el(area?'textarea':'input');x.value=String(k[field]??'');if(area)x.rows=2;else x.type='text';
+  x.disabled=busy;x.oninput=()=>{k[field]=x.value;unsetReview()};wrap.append(x);parent.append(wrap)
+ }
+ function select(parent,k,field,label,items){
+  const wrap=el('label');wrap.append(el('span',label));const x=el('select');for(const [key,desc] of Object.entries(items)){const o=el('option',desc);o.value=key;x.append(o)}x.value=String(k[field]);x.disabled=busy;x.onchange=()=>{k[field]=field==='source_page'?Number(x.value):x.value;unsetReview()};wrap.append(x);parent.append(wrap)
+ }
+ function counts(){const ls=state?.lessons||[],existing=ls.filter(l=>l.existing_count>0),target=ls.filter(l=>l.existing_count===0),draft=target.filter(l=>l.job?.state==='draft'&&edits.has(l.lesson_id));return {ls,existing,target,draft,valid:target.every(l=>l.eligible),skills:draft.reduce((n,l)=>n+(edits.get(l.lesson_id)?.skills.length||0),0)}}
+ async function apply(){
+  const c=counts();if(!confirmReview||!c.valid||!c.target.length||c.draft.length!==c.target.length)throw Error('راجع جميع المسودات أولًا.');
+  const entries=c.draft.map(l=>({lesson_id:l.lesson_id,mapping_signature:l.mapping_signature,skills:ejSkillValidate(edits.get(l.lesson_id).skills,l.job.pages)}));
+  if(!window.confirm('حفظ '+entries.length+' درسًا في خريطة المهارات كمسودات بعد مراجعتك؟ لن تُنشأ أو تُنشر أسئلة.'))return;
+  const r=await rpc('t360_ejtaz_skill_apply',{p_resource_id:book.id,p_revision:state.source_revision,p_entries:entries,p_confirm:true});
+  confirmReview=false;await load();msg('تم حفظ '+r.skills+' مهارة لمسودات '+r.lessons+' درسًا. المرحلة التالية جدول المواصفات والأسئلة.');
+ }
+ function draw(){
+  if(!alive())return;summary.replaceChildren();bar.replaceChildren();list.replaceChildren();
+  button(bar,'العودة إلى التجهيز',()=>t360EjtazSetupWorkspace(book));button(bar,'تحديث الحالة',async()=>{await load();msg('تم تحديث الحالة.')});
+  if(!state)return;const c=counts();
+  summary.append(el('h3',c.ls.length+' درسًا • '+c.existing.length+' درسًا به مهارات سابقة • '+c.draft.length+' مسودة من '+c.target.length+' • '+c.skills+' مهارة مقترحة'),el('p','تُحلل عينة أول وآخر صفحة (إن اختلفتا) لكل درس، لا جميع صفحات المحتوى. راجع الشواهد والأهداف والرسوم المقترحة. المهارات السابقة لا تُحذف ولا تستبدل.','muted'));
+  if(!c.valid)summary.append(el('p','توجد دروس دون نطاق صفحات صالح. صحح خريطة المصدر قبل اعتماد المهارات.','notice'));
+  button(bar,'تحليل / استكمال الدروس الناقصة',process,state.lessons.some(pending),'');button(bar,'إيقاف بعد الدفعة',()=>{stop=true;msg('سيُستكمل حفظ الدفعة الحالية ثم يتوقف.')},busy&&!stop,'ilSecondary',true);
+  if(c.skills>100)summary.append(el('p','تجاوزت الخريطة 100 مهارة. ستحتاج نماذج مراجعة مجزأة قبل توليد الأسئلة؛ لا يتم حذف مهارات لفرض حد النموذج.','notice'));
+  for(const l of c.ls){
+   const d=el('details');d.className='kv2Card';const job=l.job;const st=l.existing_count?'مهارات موجودة ('+l.existing_count+')':!l.eligible?'نطاق غير صالح':job?.state==='draft'?'مسودة جاهزة':job?.state==='failed'?'تعذر التحليل':job?.state==='processing'?'قيد المعالجة':'بانتظار التحليل';
+   d.append(el('summary',l.unit_title+' — '+l.lesson_title+' | PDF '+l.start_page+'–'+l.end_page+' | '+st));
+   if(l.eligible){button(d,'فتح صفحة بداية الدرس',()=>openPage(l.start_page));}
+   if(job?.error_code)d.append(el('p','الخطأ: '+job.error_code,'notice'));
+   if(l.existing_count){d.append(el('p','المهارات السابقة محفوظة دون تعديل.','muted'));list.append(d);continue}
+   if(job?.state!=='draft'||!edits.has(l.lesson_id)){list.append(d);continue}
+   const j=edits.get(l.lesson_id);d.append(el('p',job.result.summary||''),el('p','صفحات الشاهد: '+job.pages.join('، ')+' • العينة لا تضمن تغطية كامل الدرس.','muted'));
+   if(job.result.uncertainties?.length){const u=el('ul');job.result.uncertainties.forEach(x=>u.append(el('li',x)));d.append(u)}
+   for(const [i,k] of j.skills.entries()){
+    const box=el('div',undefined,'kv2Card');edit(box,k,'skill_name','المهارة');edit(box,k,'objective','هدف قابل للقياس',true);select(box,k,'cognitive_level','مستوى السؤال',ejSkillLevels);
+    select(box,k,'source_page','صفحة الشاهد',Object.fromEntries(job.pages.map(n=>[n,'PDF '+n])));edit(box,k,'evidence','وصف الشاهد',true);select(box,k,'visual_kind','نوع الرسم المطلوب',ejSkillKinds);edit(box,k,'visual_note','الغرض من الرسم وضوابطه (عند الحاجة)',true);
+    button(box,'حذف هذا الاقتراح',async()=>{j.skills.splice(i,1);unsetReview()},j.skills.length>1);d.append(box)
+   }
+   button(d,'إضافة مهارة للمراجعة',async()=>{j.skills.push({skill_name:'',objective:'',cognitive_level:'knowledge',source_page:job.pages[0],evidence:'',visual_kind:'none',visual_note:''});unsetReview()},j.skills.length<6);list.append(d);
+  }
+  if(c.target.length){
+   const ready=c.valid&&c.draft.length===c.target.length;
+   const review=el('label'),check=el('input');check.type='checkbox';check.dataset.skillConfirm='1';check.checked=confirmReview;check.disabled=busy||!ready;review.append(check,document.createTextNode(' راجعت كل المهارات مع الكتاب، وتحققت من مستوياتها وصفحاتها ونوع الرسم المطلوب.'));list.append(review);
+   const b=button(list,'حفظ خريطة المهارات كمسودة',apply,ready&&confirmReview,'');b.dataset.skillApply='1';check.onchange=()=>{confirmReview=check.checked;b.disabled=!ready||!confirmReview||busy};
+  }
+ }
+ draw();await run(async()=>{await load();msg('ابدأ تحليل الدروس الناقصة؛ كل مسودة تُحفظ تلقائيًا.')});
 }
