@@ -354,7 +354,18 @@ main:has(#teacher:not([hidden]))>.hero,main:has(#qodrat:not([hidden]))>.hero{dis
 <div id="teacherBody" hidden>
 <div id="teacherManagement" class="panel management-panel">
   <div class="management-head"><div><h2 id="teacherHubTitle">إدارة المراجعات</h2><p id="teacherHubSubtitle">المرحلة، الصف والمادة في مكان واحد</p></div><div class="management-actions"><button id="newBank">+ مراجعة جديدة</button><button id="logout" class="secondary">خروج</button></div></div>
-  <div class="management-quick"><a class="btn secondary" href="index.html">العودة إلى تمكين المعلم</a><button id="showStudent" class="secondary">واجهة الطالب</button><button id="teacherQodrat" class="secondary">واجهة القدرات للطلاب</button><button id="teacherSharedQuick" type="button" class="secondary" hidden>المراجعات المرسلة</button><details class="management-tools"><summary>أدوات المنصة</summary><div class="tool-list"><a class="btn secondary" href="index.html?open=library">المكتبة التعليمية – اختيار وتجهيز المصدر</a><a class="btn secondary" href="library-analysis.html">تحليل محتوى الكتاب</a><button id="masteryOpen" class="secondary" type="button">تقارير إتقان المهارات</button><button id="publicLink" class="secondary">نسخ رابط اجتاز الموحد</button></div></details></div>
+  <div class="management-quick"><a class="btn secondary" href="index.html">العودة إلى تمكين المعلم</a><button id="showStudent" class="secondary">واجهة الطالب</button><button id="teacherQodrat" class="secondary">واجهة القدرات للطلاب</button><button id="teacherSharedQuick" type="button" class="secondary" hidden>المراجعات المرسلة</button><details class="management-tools"><summary>أدوات المنصة</summary><div class="tool-list"><a class="btn secondary" href="index.html?open=library">المكتبة التعليمية – اختيار وتجهيز المصدر</a> 
+<button id="privateLibraryOpen" class="secondary" type="button">مكتبتي الخاصة</button>
+<dialog id="privateLibraryDialog" dir="rtl" style="width:min(92vw,650px);max-height:85vh;overflow:auto;border:1px solid #ccc;border-radius:16px;padding:20px">
+<h2>مكتبتي الخاصة</h2><p>مصادري التعليمية المحفوظة</p>
+<form id="privateLibraryForm">
+<label>اسم المصدر<input id="privateSourceTitle" required maxlength="300"></label>
+<label>نوع المصدر<select id="privateSourceType"><option value="pdf">PDF</option><option value="word">Word</option><option value="excel">Excel</option><option value="image">صورة</option><option value="link">رابط</option></select></label>
+<label id="privateFileLabel">الملف<input id="privateSourceFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"></label>
+<label id="privateUrlLabel" hidden>الرابط<input id="privateSourceUrl" type="url"></label>
+<button type="submit" id="privateSourceSave">حفظ المصدر</button>
+</form><p id="privateLibraryStatus" role="status"></p><div id="privateLibraryList"></div><button type="button" class="secondary" id="privateLibraryClose">إغلاق</button></dialog>
+<a class="btn secondary" href="library-analysis.html">تحليل محتوى الكتاب</a><button id="masteryOpen" class="secondary" type="button">تقارير إتقان المهارات</button><button id="publicLink" class="secondary">نسخ رابط اجتاز الموحد</button></div></details></div>
   <div class="teacher-hub-switch" role="group" aria-label="قسم الإدارة">
  <button id="teacherModeSchool" type="button" aria-pressed="true"><strong>المراجعات الدراسية</strong><small id="teacherSchoolCount"></small></button>
  <button id="teacherModeAptitude" type="button" aria-pressed="false" class="aptitude-mode"><strong>القدرات العامة</strong><small id="teacherAptitudeCount"></small></button>
@@ -1362,5 +1373,19 @@ $('masteryRun').onclick=()=>act(async()=>{const gen=++masteryGeneration;masteryD
 $('masteryExport').onclick=()=>{if(!masteryData.length)return;const esc=v=>{let s=String(v??'');if(/^[=+@\-\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};const u=URL.createObjectURL(new Blob(['\ufeff'+[exportHeaders,...masteryData].map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download='ejtaz-report.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $('masteryPrint').onclick=()=>{if(!masteryData.length)return;const w=window.open('','_blank');if(!w)return msg('اسمح بالنوافذ المنبثقة للطباعة');w.document.title='تقارير إتقان المهارات';w.document.body.dir='rtl';const h=w.document.createElement('h2');h.textContent='تقارير إتقان المهارات – اجتاز';w.document.body.append(h);const note=w.document.createElement('p');note.textContent=$('masteryStatus').textContent+' — نسبة استرشادية';w.document.body.append(note,w.document.importNode($('masterySummary'),true),w.document.importNode($('masteryRows'),true));const style=w.document.createElement('style');style.textContent='body{font-family:Arial}table{border-collapse:collapse;width:100%}td,th{border:1px solid #aaa;padding:6px;font-size:11px}';w.document.head.append(style);w.print()};
 $('logout').addEventListener('click',()=>{$('masteryClose').click()});
-</script></body></html>
+</script>
+<script>
+(function(){
+const by=id=>document.getElementById(id), bucket='t360-teacher-private-library', table='t360_teacher_private_sources';
+const status=t=>by('privateLibraryStatus').textContent=t;
+const check=r=>{if(r.error)throw Error(r.error.message);return r.data};
+async function client(){const c=window.supabase.createClient('https://tuojlwdfqoiohkkcuqqj.supabase.co','sb_publishable_6ohoPmG4cUZslRgMtV15rw_2KSMU5Lr');const a=check(await c.auth.getUser());if(!a.user)throw Error('سجل الدخول بحساب المعلم');return {c,u:a.user}}
+async function load(){const {c}=await client();const rows=check(await c.from(table).select('id,title,source_type,storage_path,source_url').order('created_at',{ascending:false}).limit(200));const root=by('privateLibraryList');root.replaceChildren();for(const r of rows){const line=document.createElement('p'), label=document.createElement('strong'), open=document.createElement('button');label.textContent=r.title+' — '+r.source_type;open.type='button';open.textContent='فتح المصدر';open.onclick=async()=>{try{const {c}=await client();const url=r.source_type==='link'?r.source_url:check(await c.storage.from(bucket).createSignedUrl(r.storage_path,60)).signedUrl;if(new URL(url).protocol!=='https:')throw Error('رابط غير صالح');const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='فتح المصدر في نافذة جديدة';line.append(a)}catch(e){status(e.message)}};line.append(label,document.createTextNode(' '),open);root.append(line)}status(rows.length?'عدد المصادر: '+rows.length:'لا توجد مصادر محفوظة بعد')}
+by('privateLibraryOpen').onclick=async()=>{by('privateLibraryDialog').showModal();try{await load()}catch(e){status(e.message)}};
+by('privateLibraryClose').onclick=()=>by('privateLibraryDialog').close();
+by('privateSourceType').onchange=()=>{const link=by('privateSourceType').value==='link';by('privateFileLabel').hidden=link;by('privateUrlLabel').hidden=!link};
+by('privateLibraryForm').onsubmit=async e=>{e.preventDefault();const save=by('privateSourceSave');save.disabled=true;try{const {c,u}=await client(), type=by('privateSourceType').value,title=by('privateSourceTitle').value.trim();if(!title)throw Error('أدخل اسم المصدر');let path=null,url=null;if(type==='link'){url=by('privateSourceUrl').value.trim();if(new URL(url).protocol!=='https:')throw Error('أدخل رابط HTTPS صالحًا')}else{const f=by('privateSourceFile').files[0];if(!f)throw Error('اختر الملف');const ext=f.name.split('.').pop().toLowerCase(), allowed={pdf:['pdf'],word:['doc','docx'],excel:['xls','xlsx'],image:['png','jpg','jpeg','webp']};if(!allowed[type]?.includes(ext))throw Error('نوع الملف لا يطابق التصنيف');path=u.id+'/'+crypto.randomUUID()+'.'+ext;check(await c.storage.from(bucket).upload(path,f,{upsert:false}));}check(await c.from(table).insert({owner_id:u.id,title,source_type:type,storage_path:path,source_url:url}));by('privateLibraryForm').reset();by('privateSourceType').onchange();await load()}catch(e){status(e.message)}finally{save.disabled=false}};
+})();
+</script>
+</body></html>
 
