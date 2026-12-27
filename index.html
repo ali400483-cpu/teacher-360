@@ -1778,7 +1778,7 @@ async function eduLibraryResumable1651(file,bucket,objectPath,contentType,uid,al
  });
 }
 
-/* V16.6.5: central educational resources, scoped by the existing schedule and RLS. */
+/* Central educational resources: stage and exact resource filters (existing schedule and RLS). */
 async function eduLibrary1650(restore={}){
  if(!member||member.must_change_password||!['teacher','admin','supervisor'].includes(member.role))return;
  const v=++version, root=$('content'), holder=el('section',undefined,'eduLib');
@@ -1796,18 +1796,21 @@ async function eduLibrary1650(restore={}){
  if([1,2].includes(Number(restore?.semester)))semester.value=String(restore.semester);
  let pendingRestore=true;
  if(['admin','teacher'].includes(member.role))action(hero,member.role==='teacher'?'⚡ مراجعة واعتماد توزيع مادتي':'⚡ استيراد توزيع المنهج',()=>ciWorkspace(year.value.trim(),Number(semester.value)));
- const subject=makeSelect('المادة',[['','جميع المواد']]), grade=makeSelect('الصف',[['','جميع الصفوف']]);
- const filter=makeSelect('حالة المصادر',[['all','جميع المصادر'],['missing','غير مرفوعة'],['uploaded','تم رفعها'],['reserved','حجز دون ملف']]);
+ const stage=makeSelect('المرحلة',[['','جميع المراحل']]);
+ const grade=makeSelect('الصف',[['','جميع الصفوف']]),subject=makeSelect('المادة',[['','جميع المواد']]);
+ const resourceType=makeSelect('نوع المصدر',[['','جميع الأنواع'],['book','الكتاب الدراسي'],['curriculum','توزيع المنهج'],['specification','جدول المواصفات']]);
+ const filter=makeSelect('حالة الرفع',[['all','جميع المصادر'],['uploaded','تم الرفع'],['missing','لم يتم الرفع'],['reserved','حجز دون ملف'],['unknown','تعذر التحقق']]);
  const refresh=action(controls,'تحديث العرض',()=>load());holder.append(controls);
  const hint=el('p','الكتاب: PDF حتى 300 ميجابايت • التوزيع والمواصفات: PDF أو Excel (XLSX) أو Word (DOCX) حتى 50 ميجابايت • استكمال رفع الملفات الكبيرة خلال صلاحية جلسة الرفع.','eduLibFileHint');holder.append(hint);
  const metrics=el('div',undefined,'eduLibMetrics'), message=el('p',undefined,'eduLibStatus');message.setAttribute('role','status');message.setAttribute('aria-live','polite');
- const list=el('div',undefined,'eduLibList'), pager=el('div',undefined,'eduLibPager');const uploadProgress=el('progress');uploadProgress.max=100;uploadProgress.value=0;uploadProgress.hidden=true;uploadProgress.setAttribute('aria-label','تقدم رفع الملف');uploadProgress.style.cssText='width:100%;height:12px;accent-color:#527b48';holder.append(metrics,message,uploadProgress,list,pager);
+ const summary=el('p',undefined,'eduLibStatus');summary.setAttribute('aria-live','polite');
+ const list=el('div',undefined,'eduLibList'), pager=el('div',undefined,'eduLibPager');const uploadProgress=el('progress');uploadProgress.max=100;uploadProgress.value=0;uploadProgress.hidden=true;uploadProgress.setAttribute('aria-label','تقدم رفع الملف');uploadProgress.style.cssText='width:100%;height:12px;accent-color:#527b48';holder.append(metrics,message,summary,uploadProgress,list,pager);
  const bucket='t360-educational-library', types=[['book','الكتاب الدراسي'],['curriculum','توزيع المنهج'],['specification','جدول المواصفات']];
  const mime={pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'};
  const pair=(s,g)=>JSON.stringify([s,g]), key=(s,g,t)=>JSON.stringify([s,g,t]);
  let rows=[],resources=new Map(),states=new Map(),uid='',busy=false,loading=false,seq=0,p=0,loadedYear='',loadedSemester=0;
  const msg=(t,bad=false)=>{if(alive()){message.textContent=t;message.classList.toggle('error',bad)}};
- const lockControls=()=>{for(const x of [year,semester,refresh])x.disabled=busy||loading;for(const x of [subject,grade,filter])x.disabled=loading||busy;};
+ const lockControls=()=>{for(const x of [year,semester,refresh])x.disabled=busy||loading;for(const x of [stage,grade,subject,resourceType,filter])x.disabled=loading||busy;};
  const readPages=async(make,order)=>{
   const result=[];for(let start=0;;start+=500){let q=make();for(const k of order)q=q.order(k,{ascending:true});const {data,error}=await q.range(start,start+499);if(error)throw Error(error.message);if(!Array.isArray(data))throw Error('استجابة البيانات غير متوقعة');result.push(...data);if(data.length<500)return result;if(!alive())return [];}
  };
@@ -1816,32 +1819,52 @@ async function eduLibrary1650(restore={}){
   const r=resources.get(key(c.subject_name,c.grade_key,t));
   return {r,state:!r?'missing':states.get(r.id)===true?'uploaded':states.get(r.id)===false?'reserved':'unknown'};
  }
- function checkedCatalog(){
-  return rows.filter(x=>(!subject.value||x.subject_name===subject.value)&&(!grade.value||x.grade_key===grade.value));
+ function stageOf(g){
+  const name=String(g||'').trim().replace(/[أإآ]/g,'ا');
+  if(/ابتدائي|^\s*[0-9٠-٩]+\s*اب(?:\s|$)/.test(name))return 'primary';
+  if(/متوسط|^\s*[0-9٠-٩]+\s*م(?:\s|$)/.test(name))return 'middle';
+  if(/ثانوي|^\s*[0-9٠-٩]+\s*ث(?:\s|$)/.test(name))return 'secondary';
+  return 'other';
  }
+ const stages=[['primary','الابتدائية'],['middle','المتوسطة'],['secondary','الثانوية'],['other','صفوف أخرى']];
+ function updateStageOptions(){
+  const prev=stage.value,available=new Set(rows.map(r=>stageOf(r.grade_key)));
+  stage.replaceChildren(new Option('جميع المراحل',''),...stages.filter(([s])=>available.has(s)).map(([s,label])=>new Option(label,s)));
+  if(available.has(prev))stage.value=prev;
+ }
+ function updateScopeOptions(){
+  const scoped=rows.filter(r=>!stage.value||stageOf(r.grade_key)===stage.value);
+  options(grade,[...new Set(scoped.map(r=>r.grade_key))].sort((a,b)=>a.localeCompare(b,'ar',{numeric:true})),'جميع الصفوف');
+  options(subject,[...new Set(scoped.filter(r=>!grade.value||r.grade_key===grade.value).map(r=>r.subject_name))].sort((a,b)=>a.localeCompare(b,'ar')),'جميع المواد');
+ }
+ function checkedCatalog(){
+  return rows.filter(x=>(!stage.value||stageOf(x.grade_key)===stage.value)&&(!subject.value||x.subject_name===subject.value)&&(!grade.value||x.grade_key===grade.value));
+ }
+ function scopedTypes(){return types.filter(([t])=>!resourceType.value||resourceType.value===t)}
+ function matchesState(state){return filter.value==='all'||(filter.value==='missing'?(state==='missing'||state==='reserved'):state===filter.value)}
+ function visibleTypes(c){return scopedTypes().filter(([t])=>matchesState(mark(c,t).state))}
  function updateMetrics(){
-  const all=checkedCatalog().flatMap(x=>types.map(([t])=>mark(x,t))), done=all.filter(x=>x.state==='uploaded').length,total=all.length;
+  const all=checkedCatalog().flatMap(x=>scopedTypes().map(([t])=>mark(x,t))), done=all.filter(x=>x.state==='uploaded').length,total=all.length,unknown=all.filter(x=>x.state==='unknown').length;
   metrics.replaceChildren();
-  for(const [name,n] of [['المصادر المطلوبة',total],['تم رفعها',done],['المتبقي',total-done],['نسبة اكتمال الرفع',total?Math.round(done/total*100)+'%':'—']]){
+  for(const [name,n] of [['المصادر المطلوبة',total],['تم رفعها',done],['المتبقي المؤكد',total-done-unknown],['نسبة اكتمال الرفع',total?Math.round(done/total*100)+'%':'—']]){
    const box=el('div',undefined,'eduLibMetric');box.append(el('span',name),el('strong',String(n)));metrics.append(box);
   }
  }
  function draw(){
   if(!alive()||loading)return;
-  updateMetrics();let selected=checkedCatalog();
-  if(filter.value!=='all')selected=selected.filter(c=>types.some(([t])=>{
-   const a=mark(c,t);return filter.value==='missing'?a.state!=='uploaded':a.state===filter.value;
-  }));
+  updateMetrics();const scope=checkedCatalog(),selected=scope.filter(c=>visibleTypes(c).length);
+  const shown=selected.reduce((n,c)=>n+visibleTypes(c).length,0),unknown=scope.reduce((n,c)=>n+scopedTypes().filter(([t])=>mark(c,t).state==='unknown').length,0);
+  summary.textContent='نتائج البحث: '+shown+' مصدرًا ضمن '+selected.length+' مادة وصف'+(unknown?' • تعذر التحقق من '+unknown+' مصدرًا (ليست محسوبة ضمن المتبقي المؤكد).':'');
   const max=Math.max(0,Math.ceil(selected.length/12)-1);p=Math.min(p,max);list.replaceChildren();pager.replaceChildren();
   if(!selected.length){list.append(el('p',rows.length?'لا توجد مصادر مطابقة للتصفية.':'لم تظهر مواد في الجدول مرتبطة بهذا الحساب. راجع الإدارة إذا لزم الأمر.','eduLibEmpty'));return;}
   for(const c of selected.slice(p*12,p*12+12)){
    const card=el('article',undefined,'eduLibCard'),head=el('header',undefined,'eduLibCardHeader'),title=el('div'),all=types.map(([t])=>mark(c,t)),count=all.filter(a=>a.state==='uploaded').length;
-   title.append(el('h3',c.subject_name),el('p',c.grade_key+' • جميع الشعب'));
+   title.append(el('h3',c.subject_name),el('p',(stages.find(([s])=>s===stageOf(c.grade_key))?.[1]||'')+' • '+c.grade_key+' • جميع الشعب'));
    const countBox=el('div');countBox.append(el('b',count+' من 3'));const progress=el('progress');progress.max=3;progress.value=count;progress.setAttribute('aria-label','اكتمال الرفع');countBox.append(progress);head.append(title,countBox);card.append(head);
-   for(const [type,label] of types){
+   for(const [type,label] of visibleTypes(c)){
     const {r,state}=mark(c,type), row=el('div',undefined,'eduLibRow'),info=el('div',undefined,'eduLibRowInfo');
     info.append(el('strong',label));
-    const text={uploaded:'تم الرفع',missing:'بانتظار الرفع',reserved:'محجوز دون ملف',unknown:'تعذر التحقق'}[state];
+    const text={uploaded:'تم الرفع',missing:'لم يتم الرفع',reserved:'محجوز دون ملف',unknown:'تعذر التحقق'}[state];
     info.append(el('span',text,'eduLibBadge '+state));if(r?.original_filename)info.append(el('small',r.original_filename));
     if(state==='uploaded'&&r.status==='rejected')info.append(el('small','المصدر يحتاج مراجعة'));
     row.append(info);card.append(row);
@@ -1906,8 +1929,8 @@ async function eduLibrary1650(restore={}){
  }
  async function load(){
   if(busy||!alive())return;const token=++seq,y=year.value.trim(),sem=Number(semester.value);
-  if(!/^[0-9]{4}$/.test(y)||![1,2].includes(sem)){rows=[];resources.clear();states.clear();list.replaceChildren();metrics.replaceChildren();pager.replaceChildren();msg('أدخل سنة هجرية من أربع خانات واختر الفصل الدراسي.',true);return;}
-  loading=true;lockControls();list.replaceChildren();metrics.replaceChildren();pager.replaceChildren();msg('جارٍ تحميل المواد والمصادر من قاعدة البيانات…');
+  if(!/^[0-9]{4}$/.test(y)||![1,2].includes(sem)){rows=[];resources.clear();states.clear();list.replaceChildren();metrics.replaceChildren();pager.replaceChildren();summary.textContent='';msg('أدخل سنة هجرية من أربع خانات واختر الفصل الدراسي.',true);return;}
+  loading=true;lockControls();list.replaceChildren();metrics.replaceChildren();pager.replaceChildren();summary.textContent='';msg('جارٍ تحميل المواد والمصادر من قاعدة البيانات…');
   try{
    if(!uid){const {data,error}=await db.auth.getUser();if(error||!data?.user?.id)throw Error('تعذر التحقق من الحساب.');uid=data.user.id}
    const [catalog,docs,files]=await Promise.all([
@@ -1919,14 +1942,18 @@ async function eduLibrary1650(restore={}){
    rows=[...new Map(catalog.map(x=>[pair(x.subject_name,x.grade_key),x])).values()].sort((a,b)=>a.subject_name.localeCompare(b.subject_name,'ar')||a.grade_key.localeCompare(b.grade_key,'ar',{numeric:true}));
    resources=new Map(docs.map(r=>[key(r.subject_name,r.grade_key,r.resource_type),r]));
    states=new Map(files.map(r=>[r.resource_id,r.file_uploaded]));loadedYear=y;loadedSemester=sem;
-   options(subject,[...new Set(rows.map(r=>r.subject_name))],'جميع المواد');
-   options(grade,[...new Set(rows.map(r=>r.grade_key))].sort((a,b)=>a.localeCompare(b,'ar',{numeric:true})),'جميع الصفوف');
-   if(pendingRestore){if([...subject.options].some(o=>o.value===restore?.subject_name))subject.value=restore.subject_name;if([...grade.options].some(o=>o.value===restore?.grade_key))grade.value=restore.grade_key;pendingRestore=false;}
-   p=0;msg('يعرض '+rows.length+' تركيبة للمادة والصف دون تكرار الشعب.');
+   updateStageOptions();updateScopeOptions();
+   if(pendingRestore){
+    if(rows.some(r=>r.grade_key===restore?.grade_key)){stage.value=stageOf(restore.grade_key);updateScopeOptions();grade.value=restore.grade_key;updateScopeOptions();}
+    if([...subject.options].some(o=>o.value===restore?.subject_name))subject.value=restore.subject_name;
+    pendingRestore=false;
+   }
+   p=0;msg('العدادات حسب المرحلة والصف والمادة ونوع المصدر المحدد، دون تكرار الشعب.');
   }catch(e){if(alive()&&seq===token){rows=[];resources.clear();states.clear();msg('تعذر تحميل المكتبة: '+(e.message||'خطأ غير معروف'),true);}}
   finally{if(alive()&&seq===token){loading=false;lockControls();if(rows.length||!message.classList.contains('error'))draw()}}
  }
- for(const ctrl of [subject,grade,filter])ctrl.onchange=()=>{p=0;draw()};
+ stage.onchange=grade.onchange=()=>{updateScopeOptions();p=0;draw()};
+ for(const ctrl of [subject,resourceType,filter])ctrl.onchange=()=>{p=0;draw()};
  year.onchange=semester.onchange=()=>load();await load();
 }
 </script><script id="indicator-lesson-v1660-js">// Independent indicator-lesson workspace (V16.6.5).
