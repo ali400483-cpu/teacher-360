@@ -1537,6 +1537,7 @@ function t360TeacherExamMount1691(host,client,isCurrent){
  const pages=async make=>{let xs=[];for(let n=0;;n+=500){const d=await read(make().range(n,n+499))||[];xs.push(...d);if(d.length<500)break;if(n>=9500)throw Error('النتيجة كبيرة جداً؛ حدد الفصل.')}return xs};
  const root=el('section',undefined,'tile t360-tb');host.replaceChildren(root);
  const head=el('div',undefined,'t360-we-head');head.append(el('h2','بنك أسئلتي الذكي'),el('p','أسئلة تخصصك وفصولك — من المسودة إلى الاعتماد والتصدير.'));root.append(head);
+ const goReview=el('a','فتح مراجعات اجتاز المرسلة للمعلم','btn secondary');goReview.href='ejtaz.html?teacher=school';goReview.style.cssText='display:block;text-align:center;margin-bottom:12px;padding:12px;border-radius:12px;background:#e7f2ed;color:#176449;font-weight:bold;text-decoration:none';root.append(goReview);
  const tabs=el('div',undefined,'t360-tb-tabs');root.append(tabs);
  const frame=el('div',undefined,'t360-tb-grid');
  const cls=field(frame,'الفصل',el('select')),book=field(frame,'المقرر الدراسي',el('select'));root.append(frame);
@@ -1572,7 +1573,7 @@ function t360TeacherExamMount1691(host,client,isCurrent){
  cls.onchange=changeClass;book.onchange=changeBook;
  (async()=>{try{catalog=await pages(()=>client.rpc('t360_exam_teacher_catalog').order('class_name').order('book_id').order('skill_id'));if(!alive())return;
  listOpts(cls,uniq(catalog,'class_name'),x=>x.class_name,x=>x.class_name);if(!catalog.length){tell('لا توجد مهارات لكتاب مرتبط بمادتك وصفك في الجدول. راجع الإدارة.');body.replaceChildren();return}changeClass()
- }catch(e){tell('تعذر تحميل صلاحيات المعلم: '+e.message,true)}})();
+ }catch(e){if(/t360_exam_teacher_catalog|PGRST202|schema cache/i.test(String(e.message||''))){cls.disabled=book.disabled=true;for(const b of tabs.querySelectorAll('button'))b.disabled=true;tell('بنك الاختبارات الذكية لم يكتمل تفعيله في قاعدة البيانات. يمكنك الآن فتح مراجعات اجتاز المرسلة إليك من الزر أعلاه.',true)}else tell('تعذر تحميل صلاحيات المعلم: '+e.message,true)}})();
 
  function draw(){body.replaceChildren();if(tab==='combine')drawCombined();else drawBank()}
  function drawBank(){
