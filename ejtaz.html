@@ -111,7 +111,7 @@ main:has(#student:not([hidden]))>.hero h1{font-size:30px}
 .teacher-support-editor textarea{min-height:65px}
 @media(max-width:600px){.support-grid{grid-template-columns:1fr}.support-card,.support-visual{padding:10px}.support-card p{font-size:14px}}
 
-/* V2.8.4-math-preview: hierarchical management and independent general-aptitude portal */
+/* V2.8.5-math-preview: hierarchical management and independent general-aptitude portal */
 main:has(#teacher:not([hidden])),main:has(#qodrat:not([hidden])){max-width:1240px}
 main:has(#teacher:not([hidden]))>.hero,main:has(#qodrat:not([hidden]))>.hero{display:none}
 .management-panel{padding:24px;overflow:visible}
@@ -790,7 +790,7 @@ const ejtazMath=(()=>{
   const start=i;let prefix='';if(allowSign&&/[+−-]/.test(s[i])){prefix=s[i++];if(i>=s.length)return null}
   let base=null,end=i,grouped=false,implicit=false,inner=null;
   const g=group(s,i);
-  if(g){inner=exprContent(g.body,depth);base=wrap([plain(g.open),inner,plain(g.close)]);end=g.end;grouped=true}
+  if(g){inner=exprContent(g.body,depth);base=wrap([wrap([plain(g.open)]),inner,wrap([plain(g.close)])]);end=g.end;grouped=true}
   else if(/[√∛∜]/u.test(s[i])||/^sqrt\(/i.test(s.slice(i))){
    let symbol=s[i],rstart=i+1;if(/^sqrt\(/i.test(s.slice(i))){symbol='√';rstart=i+4}rstart=space(s,rstart);
    const rg=group(s,rstart);let rad=null;
@@ -837,20 +837,20 @@ const ejtazMath=(()=>{
  // Runs are isolated from Arabic instead of changing the bidi order of entire questions.
  const runs=/[A-Za-zسصعأ0-9٠-٩۰-۹πθ αβγΔλμ√∛∜^_()+\-−*=\/÷×·⋅.٫,،:;<>≤≥≠±%[\]{}°∞| \t]+/gu;
  function render(target,value,mathContext=false){
-  const raw=String(value??'');target.replaceChildren();
+  const raw=String(value??'').replace(/[\u200e\u200f\u061c\u202a-\u202e]/gu,'');target.replaceChildren();
   const addRun=(t,forced=false)=>{
    if(!t)return;
    const m=t.match(/^(\s*)([\s\S]*?)(\s*)$/),core=m?.[2]||'';
    if(!core||!strong.test(core)||(!mathContext&&!forced&&!explicit.test(core)&&!/[=≤≥≠]/u.test(core))||/https?:\/\/|www\./i.test(core)){target.append(plain(forced?'\u2066'+t+'\u2069':t));return}
    if(m[1])target.append(plain(m[1]));
-   const b=typeset('bdi','math-inline');b.setAttribute('dir','ltr');b.style.direction='ltr';b.style.unicodeBidi='isolate-override';b.setAttribute('role','math');b.setAttribute('aria-label',core);b.append(...formatRun(core));target.append(b);queueMicrotask(()=>{if(!b.isConnected)return;try{const rect=b.getBoundingClientRect();if(!rect.width||!rect.height)return;const clone=b.cloneNode(true);const originals=[b,...b.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];const props=['display','font-family','font-size','font-weight','font-style','line-height','direction','unicode-bidi','white-space','vertical-align','text-align','padding','margin','border-bottom','grid-template-rows','align-items','letter-spacing','border-top'];for(let i=0;i<originals.length;i++){const cs=getComputedStyle(originals[i]);for(const p of props)copies[i].style.setProperty(p,cs.getPropertyValue(p));copies[i].style.color=getComputedStyle(b).color;}clone.style.display='inline-block';clone.style.whiteSpace='nowrap';clone.style.maxWidth='none';clone.style.overflow='visible';clone.style.unicodeBidi='isolate-override';const w=Math.ceil(Math.max(rect.width,b.scrollWidth))+12,h=Math.ceil(Math.max(rect.height,b.scrollHeight))+12;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('width',w);svg.setAttribute('height',h);svg.setAttribute('viewBox','0 0 '+w+' '+h);const fo=document.createElementNS(ns,'foreignObject');fo.setAttribute('x','4');fo.setAttribute('y','4');fo.setAttribute('width',w-4);fo.setAttribute('height',h-4);const wrap=document.createElementNS('http://www.w3.org/1999/xhtml','div');wrap.style.cssText='white-space:nowrap;direction:ltr;unicode-bidi:bidi-override;line-height:normal';wrap.append(clone);fo.append(wrap);svg.append(fo);const img=document.createElement('img');img.alt=core;img.className='ej-math-image';img.style.cssText='max-width:100%;height:auto;vertical-align:middle;direction:ltr;unicode-bidi:isolate';img.onload=()=>{if(b.isConnected)b.replaceChildren(img)};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));}catch(e){/* retain readable HTML fallback */}});
+   const b=typeset('bdi','math-inline');b.setAttribute('dir','ltr');b.style.direction='ltr';b.style.unicodeBidi='isolate-override';b.setAttribute('role','math');b.setAttribute('aria-label',core);b.append(...formatRun(core));target.append(b);queueMicrotask(()=>{if(!b.isConnected)return;try{const rect=b.getBoundingClientRect();if(!rect.width||!rect.height)return;const clone=b.cloneNode(true);const originals=[b,...b.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];const props=['display','font-family','font-size','font-weight','font-style','line-height','direction','unicode-bidi','white-space','vertical-align','text-align','padding','margin','border-bottom','grid-template-rows','align-items','letter-spacing','border-top'];for(let i=0;i<originals.length;i++){const cs=getComputedStyle(originals[i]);for(const p of props)copies[i].style.setProperty(p,cs.getPropertyValue(p));copies[i].style.color=getComputedStyle(b).color;}clone.style.display='inline-block';clone.style.whiteSpace='nowrap';clone.style.maxWidth='none';clone.style.overflow='visible';clone.style.unicodeBidi='bidi-override';clone.setAttribute('dir','ltr');const w=Math.ceil(Math.max(rect.width,b.scrollWidth))+12,h=Math.ceil(Math.max(rect.height,b.scrollHeight))+12;const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('width',w);svg.setAttribute('height',h);svg.setAttribute('viewBox','0 0 '+w+' '+h);const fo=document.createElementNS(ns,'foreignObject');fo.setAttribute('x','4');fo.setAttribute('y','4');fo.setAttribute('width',w-4);fo.setAttribute('height',h-4);const wrap=document.createElementNS('http://www.w3.org/1999/xhtml','div');wrap.style.cssText='white-space:nowrap;direction:ltr;unicode-bidi:bidi-override;line-height:normal';wrap.append(clone);fo.append(wrap);svg.append(fo);const img=document.createElement('img');img.alt=core;img.className='ej-math-image';img.style.cssText='max-width:100%;height:auto;vertical-align:middle;direction:ltr;unicode-bidi:isolate';img.onload=()=>{if(b.isConnected)b.replaceChildren(img)};img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));}catch(e){/* retain readable HTML fallback */}});
    if(m[3])target.append(plain(m[3]))
   };
   // Honor pre-existing direction isolates as full math runs and preserve ordinary prose.
   let last=0;for(const m of raw.matchAll(/\u2066([^\u2069]*)\u2069/g)){
    normal(raw.slice(last,m.index));addRun(m[1],true);last=m.index+m[0].length;
   }normal(raw.slice(last));
-  function normal(t){let i=0;for(const m of t.matchAll(runs)){if(m.index>i)target.append(plain(t.slice(i,m.index)));addRun(m[0]);i=m.index+m[0].length}if(i<t.length)target.append(plain(t.slice(i)))}
+  function normal(t){let i=0;for(const m of t.matchAll(runs)){if(m.index>i)target.append(plain(t.slice(i,m.index)));let run=m[0];const tail=run.match(/([.،,;:]+\s*)$/u);if(tail&&strong.test(run.slice(0,-tail[0].length))){addRun(run.slice(0,-tail[0].length));target.append(plain(tail[0]))}else addRun(run);i=m.index+m[0].length}if(i<t.length)target.append(plain(t.slice(i)))}
   return target
  }
  return {render,formatRun};
