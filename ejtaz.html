@@ -249,7 +249,7 @@ main:has(#teacher:not([hidden]))>.hero,main:has(#qodrat:not([hidden]))>.hero{dis
 
 /* Readable mathematical typography on mobile and desktop. */
 .math-inline{direction:ltr;unicode-bidi:isolate;display:inline;font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-variant-numeric:lining-nums;letter-spacing:0;line-height:1.55}
-.math-atom,.math-root,.math-group{display:inline-block;direction:ltr;white-space:nowrap}
+.math-atom,.math-root,.math-group{display:inline-block;direction:ltr;unicode-bidi:isolate;white-space:nowrap}.math-atom{unicode-bidi:bidi-override}
 .math-fraction{display:inline-grid;grid-template-rows:auto auto;align-items:center;text-align:center;vertical-align:-.43em;line-height:1.03;margin:0 .10em;white-space:nowrap;font-size:.88em}
 .math-numerator,.math-denominator{display:block;padding:.04em .16em;white-space:nowrap}
 .math-numerator{border-bottom:.065em solid currentColor}
@@ -801,7 +801,7 @@ const ejtazMath=(()=>{
    const m=s.slice(i).match(number)||s.slice(i).match(atoms);if(!m)return null;let token=m[0];end=i+token.length;
    if(number.test(token)){const coeff=s.slice(end).match(atoms);if(coeff){token+=coeff[0];end+=coeff[0].length;implicit=true}}
    else if(token.length>1)implicit=true;
-   base=plain(token)
+   base=wrap([plain(token)],'math-atom')
   }
   if(prefix){base=wrap([plain(prefix),base]);inner=null;grouped=false}
   const p=space(s,end);
@@ -841,7 +841,7 @@ const ejtazMath=(()=>{
   const addRun=(t,forced=false)=>{
    if(!t)return;
    const m=t.match(/^(\s*)([\s\S]*?)(\s*)$/),core=m?.[2]||'';
-   if(!core||!strong.test(core)||(!mathContext&&!forced&&!explicit.test(core))||/https?:\/\/|www\./i.test(core)){target.append(plain(forced?'\u2066'+t+'\u2069':t));return}
+   if(!core||!strong.test(core)||(!mathContext&&!forced&&!explicit.test(core)&&!/[=≤≥≠]/u.test(core))||/https?:\/\/|www\./i.test(core)){target.append(plain(forced?'\u2066'+t+'\u2069':t));return}
    if(m[1])target.append(plain(m[1]));
    const b=typeset('bdi','math-inline');b.setAttribute('dir','ltr');b.setAttribute('role','math');b.setAttribute('aria-label',core);b.append(...formatRun(core));target.append(b);
    if(m[3])target.append(plain(m[3]))
