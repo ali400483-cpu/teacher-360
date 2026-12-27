@@ -767,8 +767,8 @@ function reviewSupport(q,r={}){
 // Presentation-only mathematical notation. Original response values never change.
 const ejtazMath=(()=>{
  const number=/^[0-9٠-٩۰-۹]+(?:[.٫][0-9٠-٩۰-۹]+)?/u;
- const letters=/^[A-Za-zπθαβγΔλμ]/u;
- const atoms=/^[A-Za-zπθαβγΔλμ]+/u;
+ const letters=/^[A-Za-zπθαβγΔλμسصع]/u;
+ const atoms=/^[A-Za-zπθαβγΔλμسصع]+/u;
  const groupEnd={'(':')','[':']','{':'}'};
  const typeset=(tag,cls,value)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(value!==undefined)x.textContent=value;return x};
  const plain=t=>document.createTextNode(t);
@@ -779,7 +779,7 @@ const ejtazMath=(()=>{
  function exprContent(s,depth){return wrap(formatRun(s,depth+1),'math-group')}
  function exponent(s,i,depth){
   i=space(s,i);const g=group(s,i);if(g)return {node:exprContent(g.body,depth),end:g.end};
-  const m=s.slice(i).match(/^[+−-]?(?:[0-9٠-٩۰-۹]+(?:[.٫][0-9٠-٩۰-۹]+)?|[A-Za-zπθ])/u);
+  const m=s.slice(i).match(/^[+−-]?(?:[0-9٠-٩۰-۹]+(?:[.٫][0-9٠-٩۰-۹]+)?|[A-Za-zπθسصع])/u);
   if(!m)return null;
   // Do not assume a long unparenthesized variable expression is an exponent.
   const end=i+m[0].length;if(letters.test(s.slice(end)))return null;
@@ -832,10 +832,10 @@ const ejtazMath=(()=>{
   }
   return out
  }
- const strong=/\^|√|∛|∜|sqrt\(|[0-9٠-٩۰-۹A-Za-z)]\s*\/\s*[0-9٠-٩۰-۹A-Za-z(]|[=×÷·≤≥≠±]|[A-Za-z]_[0-9]/u;
+ const strong=/\^|√|∛|∜|sqrt\(|[0-9٠-٩۰-۹A-Za-zسصع)]\s*\/\s*[0-9٠-٩۰-۹A-Za-zسصع(]|[=×÷·≤≥≠±]|[A-Za-z]_[0-9]/u;
  const explicit=/\^|√|∛|∜|sqrt\(|[A-Za-z]_[0-9]/u;
  // Runs are isolated from Arabic instead of changing the bidi order of entire questions.
- const runs=/[A-Za-z0-9٠-٩۰-۹πθ αβγΔλμ√∛∜^_()+\-−*=\/÷×·⋅.٫,،:;<>≤≥≠±%[\]{}°∞| \t]+/gu;
+ const runs=/[A-Za-zسصع0-9٠-٩۰-۹πθ αβγΔλμ√∛∜^_()+\-−*=\/÷×·⋅.٫,،:;<>≤≥≠±%[\]{}°∞| \t]+/gu;
  function render(target,value,mathContext=false){
   const raw=String(value??'');target.replaceChildren();
   const addRun=(t,forced=false)=>{
