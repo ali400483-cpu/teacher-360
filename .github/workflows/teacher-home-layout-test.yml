@@ -1,0 +1,26 @@
+name: Teacher dashboard layout verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'teacher-home-v16922.css'
+      - 'tests/teacher-home-v16922.test.mjs'
+      - '.github/workflows/teacher-home-layout-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install browser
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Verify real dashboard layout and original actions with synthetic account
+        run: node tests/teacher-home-v16922.test.mjs
