@@ -835,7 +835,7 @@ const ejtazMath=(()=>{
  const strong=/[0-9٠-٩۰-۹A-Za-zسصعأ)\]]\s*[+−*<>-]\s*[0-9٠-٩۰-۹A-Za-zسصعأ(\[]|\^|√|∛|∜|sqrt\(|[0-9٠-٩۰-۹A-Za-zسصعأ)]\s*\/\s*[0-9٠-٩۰-۹A-Za-zسصعأ(]|[=×÷·≤≥≠±]|[A-Za-z]_[0-9]/u;
  const explicit=/\^|√|∛|∜|sqrt\(|[A-Za-z]_[0-9]/u;
  // Runs are isolated from Arabic instead of changing the bidi order of entire questions.
- const runs=/[A-Za-zسصعأ0-9٠-٩۰-۹πθ αβγΔλμ√∛∜^_()+\-−*=\/÷×·⋅.٫,،:;<>≤≥≠±%[\]{}°∞| \t]+/gu;
+ const runs=/(?:[A-Za-z0-9٠-٩۰-۹πθ αβγΔλμ√∛∜^_()+\-−*=\/÷×·⋅.٫,،:;<>≤≥≠±%[\]{}°∞| \t]|(?<![\u0621-\u063A\u0641-\u064A\u064B-\u065F\u0671-\u06D3])[سصعأ](?![\u0621-\u063A\u0641-\u064A\u064B-\u065F\u0671-\u06D3]))+/gu;
  function render(target,value,mathContext=false){
   const raw=String(value??'').replace(/[\u200e\u200f\u061c\u202a-\u202e]/gu,'');target.replaceChildren();
   const addRun=(t,forced=false)=>{
