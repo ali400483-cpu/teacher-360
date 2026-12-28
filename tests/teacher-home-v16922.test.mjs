@@ -24,7 +24,7 @@ try{
   window.el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
   window.page=(key,ctx)=>window.actions.push([key,ctx]);
   const g=document.getElementById('content'),hero=el('section',undefined,'personal teacherHero1697'),d=el('div');hero.append(d);d.append(el('span','حساب المعلم','teacher-role1697'),el('h2','أهلاً بك، معلم الاختبار'),el('p','مدارس ابن رشد ثنائية اللغة – جازان','teacherWelcome'),el('p','القسم: العلوم | معلم'));g.append(hero); const n=el('div','تنبيه: استكمال ميثاق التعليم مطلوب','notice');n.setAttribute('role','status');g.append(n);
-  const make=(name,pending=false)=>{const t=el('div',undefined,'tile');t.dataset.originalName=name;t.append(el('h3',name));if(pending){t.append(el('p','قيد التجهيز'));return t;}const b=el('button','فتح الخدمة');b.onclick=()=>window.actions.push(name);t.append(b);if(['تحضير الدروس','توزيع المنهج'].includes(name)){const b2=el('button','إجراء ثانٍ');b2.onclick=()=>window.actions.push(name+':2');t.append(b2);}if(name==='ملف الإنجاز'){const a=el('a','فتح الملف');a.href='#portfolio';t.append(a);}if(name==='التكاليف')t.append(el('p','بانتظار التوقيع: 2'));return t;};
+  const make=(name,pending=false)=>{const t=el('div',undefined,'tile');t.dataset.originalName=name;t.append(el('h3',name));if(pending){t.append(el('p','قيد التجهيز'));return t;}const b=el('button',name==='تحضير الدروس'?'توليد تطبيق درس جديد':'فتح الخدمة');b.onclick=()=>window.actions.push(name);t.append(b);if(['تحضير الدروس','توزيع المنهج'].includes(name)){const b2=el('button',name==='تحضير الدروس'?'فتح التحضير':'إجراء ثانٍ');b2.onclick=()=>window.actions.push(name+':2');t.append(b2);}if(name==='ملف الإنجاز'){const a=el('a','فتح الملف');a.href='#portfolio';t.append(a);}if(name==='التكاليف')t.append(el('p','بانتظار التوقيع: 2'));return t;};
   const active=el('div'),pending=el('div');active.append(...names.map(n=>make(n)));pending.append(...pendingNames.map(n=>make(n,true)));
   window.originalTiles=[...active.children,...pending.children];
   new Function(daily+';t360DailyBarV2(document.getElementById("content"),false);')();
@@ -43,12 +43,23 @@ try{
     return {cols,ordered,inside,tap,scroll:document.documentElement.scrollWidth,view:innerWidth,count:cards.length,rootWidth:rect(root).width,oldNodes:window.originalTiles.every(n=>n.isConnected)};
    });
    assert.equal(layout.count,names.length);assert.ok(layout.oldNodes);assert.ok(layout.ordered);assert.ok(layout.inside,JSON.stringify(layout));assert.ok(layout.tap);assert.ok(layout.scroll<=layout.view+1,JSON.stringify(layout));
-   if(width===1440)assert.ok(layout.cols>=3&&layout.rootWidth<=1320);
+   if(width===1440)assert.ok(layout.cols===3&&layout.rootWidth<=1320);
    if(width<=390)assert.equal(layout.cols,1);
    console.log('PASS viewport',width,JSON.stringify(layout));
  }
  await page.setViewportSize({width:1440,height:950});
+ assert.equal(await page.locator('.th-group1697 .th-serviceicon16923[aria-hidden="true"]').count(),names.length);
+ assert.equal(await page.locator('.th-group1697 .th-service1697[data-th-priority="true"]').count(),5);
+ const prepare=page.locator('.th-service1697[data-original-name="تحضير الدروس"]');
+ assert.deepEqual(await prepare.locator('button').allTextContents(),['فتح التحضير','توليد تطبيق درس جديد']);
+ await prepare.getByRole('button',{name:'فتح التحضير',exact:true}).click();
+ await prepare.getByRole('button',{name:'توليد تطبيق درس جديد',exact:true}).click();
+ assert.ok((await page.evaluate(()=>window.actions)).includes('تحضير الدروس:2'));
+ assert.ok((await page.evaluate(()=>window.actions)).includes('تحضير الدروس'));
+ const students=await page.locator('.th-group1697[data-th-group="students"] .th-list1697').evaluate(x=>({columns:getComputedStyle(x).gridTemplateColumns.split(' ').filter(v=>parseFloat(v)>0).length,width:x.clientWidth,cardWidths:[...x.children].map(c=>c.getBoundingClientRect().width)}));
+ assert.equal(students.columns,2);assert.ok(students.cardWidths.every(w=>w>students.width*.4));
  const search=page.getByRole('searchbox',{name:'البحث في خدمات المعلم'});
+ await search.fill('المعلم الداعم');assert.equal(await page.locator('.th-service1697:visible').count(),1);
  await search.fill('المكتبة التعليمية');assert.equal(await page.locator('.th-service1697:visible').count(),1);
  await page.locator('.th-service1697:visible button').click();assert.ok((await page.evaluate(()=>window.actions)).includes('المكتبة التعليمية'));
  await page.getByRole('button',{name:'مسح الفلاتر'}).click();assert.equal(await page.locator('.th-group1697 .th-service1697:visible').count(),names.length);

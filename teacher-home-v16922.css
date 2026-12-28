@@ -102,3 +102,37 @@
 
 /* Hidden filtered cards must outrank the display:flex card rule. */
 .teacherHome1697 .th-service1697.tile[hidden], .teacherHome1697 .th-group1697[hidden], .teacherHome1697 .th-pending1697[hidden] { display: none!important; }
+
+/* V16.9.23 — final icon/card hierarchy refinements. */
+@media screen {
+ .teacherHome1697 .th-group1697 .th-list1697,
+ .teacherHome1697 .th-pending1697 .th-list1697 {
+   grid-template-columns: repeat(auto-fit,minmax(min(100%,max(230px,calc((100% - 24px)/3))),1fr));
+   align-items: stretch;
+ }
+ .teacherHome1697 .th-service1697.tile h3 {
+   display: flex; align-items: center; gap: 9px; min-height: 35px; margin: 0 0 4px!important;
+ }
+ .teacherHome1697 .th-service1697.tile .th-serviceicon16923 {
+   display: inline-grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px;
+   color: #2b604e; background: #e8f3ec; border: 1px solid #d9e8df; border-radius: 9px;
+   font-size: 17px; line-height: 1;
+ }
+ .teacherHome1697 .th-service1697.tile .th-servicetitle16923 { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+ .teacherHome1697 .th-service1697.tile[data-th-priority="true"] {
+   border-block-start: 3px solid #2a705a!important; background: #fbfefb!important;
+ }
+ .teacherHome1697 .th-service1697.tile[data-th-priority="true"] .th-serviceicon16923 { background: #245b4b; color: #fff; border-color: #245b4b; }
+ .teacherHome1697 .th-service1697.tile button, .teacherHome1697 .th-service1697.tile>a { font-weight: 700; }
+ .teacherHome1697 .th-service1697.tile button:nth-of-type(n+2), .teacherHome1697 .th-service1697.tile>a:nth-of-type(n+2) { font-weight: 600; }
+}
+@media screen and (min-width: 1000px) {
+ .teacherHome1697 .th-group1697[data-th-group="students"] .th-service1697.tile:not([hidden]) {
+   display: grid!important; grid-template-columns: minmax(0,1fr) minmax(125px,.9fr);
+   align-items: center; min-height: 84px!important; gap: 10px!important;
+ }
+ .teacherHome1697 .th-group1697[data-th-group="students"] .th-service1697.tile h3 { margin: 0!important; }
+ .teacherHome1697 .th-group1697[data-th-group="students"] .th-service1697.tile>a:first-of-type,
+ .teacherHome1697 .th-group1697[data-th-group="students"] .th-service1697.tile button:first-of-type { margin-top: 0!important; }
+}
+.teacherHome1697 .th-service1697.tile[hidden], .teacherHome1697 .th-group1697[hidden], .teacherHome1697 .th-pending1697[hidden] { display: none!important; }
