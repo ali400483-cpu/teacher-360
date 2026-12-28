@@ -56,9 +56,10 @@ try{
  await prepare.getByRole('button',{name:'توليد تطبيق درس جديد',exact:true}).click();
  assert.ok((await page.evaluate(()=>window.actions)).includes('تحضير الدروس:2'));
  assert.ok((await page.evaluate(()=>window.actions)).includes('تحضير الدروس'));
- const students=await page.locator('.th-group1697[data-th-group="students"] .th-list1697').evaluate(x=>({columns:getComputedStyle(x).gridTemplateColumns.split(' ').length,width:x.clientWidth,cardWidths:[...x.children].map(c=>c.getBoundingClientRect().width)}));
+ const students=await page.locator('.th-group1697[data-th-group="students"] .th-list1697').evaluate(x=>({columns:getComputedStyle(x).gridTemplateColumns.split(' ').filter(v=>parseFloat(v)>0).length,width:x.clientWidth,cardWidths:[...x.children].map(c=>c.getBoundingClientRect().width)}));
  assert.equal(students.columns,2);assert.ok(students.cardWidths.every(w=>w>students.width*.4));
  const search=page.getByRole('searchbox',{name:'البحث في خدمات المعلم'});
+ await search.fill('المعلم الداعم');assert.equal(await page.locator('.th-service1697:visible').count(),1);
  await search.fill('المكتبة التعليمية');assert.equal(await page.locator('.th-service1697:visible').count(),1);
  await page.locator('.th-service1697:visible button').click();assert.ok((await page.evaluate(()=>window.actions)).includes('المكتبة التعليمية'));
  await page.getByRole('button',{name:'مسح الفلاتر'}).click();assert.equal(await page.locator('.th-group1697 .th-service1697:visible').count(),names.length);
