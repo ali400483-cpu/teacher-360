@@ -99,3 +99,6 @@
   #content:has(> .teacherHero1697) .t360DailyGridV2 { grid-template-columns: minmax(0,1fr); }
   .teacherHome1697 .th-field1697, .teacherHome1697 .th-clear1697 { flex-basis: 100%; width: 100%; }
 }
+
+/* Hidden filtered cards must outrank the display:flex card rule. */
+.teacherHome1697 .th-service1697.tile[hidden], .teacherHome1697 .th-group1697[hidden], .teacherHome1697 .th-pending1697[hidden] { display: none!important; }
