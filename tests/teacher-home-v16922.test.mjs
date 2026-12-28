@@ -38,8 +38,8 @@ try{
     const cards=[...root.querySelectorAll('.th-group1697 .th-service1697:not([hidden])')];
     const first=groups[0].querySelector('.th-list1697');const cols=getComputedStyle(first).gridTemplateColumns.split(' ').length;
     const ordered=groups.every((g,i)=>i===0||rect(g).top>=rect(groups[i-1]).bottom-1);
-    const inside=[...cards,...root.querySelectorAll('.t360DailyCardV2')].every(c=>rect(c).left>=rect(root).left-1&&rect(c).right<=rect(root).right+1);
-    const tap=[...root.querySelectorAll('.th-group1697 button,.t360DailyCardV2')].filter(x=>x.getClientRects().length).every(x=>rect(x).height>=43);
+    const inside=[...cards,...root.querySelectorAll('.t360DailyCardV2,.th-corner16924 input,.th-corner16924 select,.th-corner16924 button')].every(c=>rect(c).left>=rect(root).left-1&&rect(c).right<=rect(root).right+1);
+    const tap=[...root.querySelectorAll('.th-group1697 button,.t360DailyCardV2,.th-corner16924 input,.th-corner16924 select,.th-corner16924 button')].filter(x=>x.getClientRects().length).every(x=>rect(x).height>=43);
     return {cols,ordered,inside,tap,scroll:document.documentElement.scrollWidth,view:innerWidth,count:cards.length,rootWidth:rect(root).width,oldNodes:window.originalTiles.every(n=>n.isConnected)};
    });
    assert.equal(layout.count,names.length);assert.ok(layout.oldNodes);assert.ok(layout.ordered);assert.ok(layout.inside,JSON.stringify(layout));assert.ok(layout.tap);assert.ok(layout.scroll<=layout.view+1,JSON.stringify(layout));
@@ -48,7 +48,12 @@ try{
    console.log('PASS viewport',width,JSON.stringify(layout));
  }
  await page.setViewportSize({width:1440,height:950});
- assert.equal(await page.locator('.th-group1697 .th-serviceicon16923[aria-hidden="true"]').count(),names.length);
+ assert.equal(await page.locator('.th-group1697 .th-serviceicon16923[aria-hidden="true"] svg').count(),names.length);
+ assert.equal(await page.locator('.th-daily16924 .t360DailyIconV2 svg').count(),5);
+ assert.equal(await page.locator('.th-group1697 .th-groupicon1697 svg').count(),4);
+ assert.equal(await page.getByRole('heading',{name:'خدماتي',exact:true}).count(),0);
+ assert.equal(await page.locator('.teacherHero1697 .th-corner16924 input[type=search]').count(),1);
+ assert.equal(await page.locator('.teacherHome1697 .th-controls1697').count(),0);
  assert.equal(await page.locator('.th-group1697 .th-service1697[data-th-priority="true"]').count(),5);
  const prepare=page.locator('.th-service1697[data-original-name="تحضير الدروس"]');
  assert.deepEqual(await prepare.locator('button').allTextContents(),['فتح التحضير','توليد تطبيق درس جديد']);
@@ -65,7 +70,7 @@ try{
  await page.getByRole('button',{name:'مسح الفلاتر'}).click();assert.equal(await page.locator('.th-group1697 .th-service1697:visible').count(),names.length);
  await page.getByRole('combobox',{name:'اختيار مجموعة الخدمات'}).selectOption('professional');assert.equal(await page.locator('.th-group1697:visible').count(),1);
  await page.getByRole('button',{name:'مسح الفلاتر'}).click();
- await page.getByRole('button',{name:/جدولي الدراسي/}).first().click();assert.ok((await page.evaluate(()=>window.actions)).some(a=>Array.isArray(a)&&a[0]==='tamkeenLive'&&a[1].service==='weekly'));
+ for(const [i,key] of ['weekly','supervision','report','waiting','absence'].entries()){await page.locator('.th-daily16924 .t360DailyCardV2').nth(i).click();assert.ok((await page.evaluate(()=>window.actions)).some(a=>Array.isArray(a)&&a[0]==='tamkeenLive'&&a[1].service===key));}
  await page.getByRole('combobox',{name:'اختيار مجموعة الخدمات'}).selectOption('pending');assert.equal(await page.locator('.th-pending1697 .th-service1697:visible').count(),pendingNames.length);
  assert.deepEqual(errors,[]);
  // Existing admin daily bar remains unmodified when teacher home is absent.
