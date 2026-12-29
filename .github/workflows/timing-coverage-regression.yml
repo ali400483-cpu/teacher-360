@@ -5,6 +5,8 @@ on:
       - index.html
       - teacher360-live-v3.js
       - tests/timing-coverage-regression.py
+      - tests/coverage-schedule-regression.py
+      - tests/coverage-selection-regression.py
       - .github/workflows/timing-coverage-regression.yml
 jobs:
   browser-regression:
@@ -18,3 +20,5 @@ jobs:
       - run: pip install playwright==1.56.0
       - run: python -m playwright install --with-deps chromium
       - run: python tests/timing-coverage-regression.py
+      - run: python tests/coverage-selection-regression.py
+      - run: python tests/coverage-schedule-regression.py
