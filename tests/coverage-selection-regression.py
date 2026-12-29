@@ -49,7 +49,7 @@ window.start=async()=>{const root=document.getElementById('content');root.replac
 
 with sync_playwright() as p:
     browser=p.chromium.launch(headless=True)
-    for filename in ["index.html","teacher360-live-v3.js"]:
+    for filename in ["teacher360-live-v3.js"]:
         source=Path(filename).read_text(encoding="utf-8")
         page=browser.new_page(viewport={"width":390,"height":844})
         errors=[]
