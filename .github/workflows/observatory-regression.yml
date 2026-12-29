@@ -1,0 +1,20 @@
+name: Tamkeen 360 observatory regression
+on:
+  pull_request:
+    paths:
+      - index.html
+      - teacher360-live-v3.js
+      - tests/observatory-regression.py
+      - .github/workflows/observatory-regression.yml
+jobs:
+  browser-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/observatory-regression.py
