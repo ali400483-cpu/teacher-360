@@ -3,6 +3,12 @@ import re
 from playwright.sync_api import sync_playwright, expect
 
 html=Path("index.html").read_text(encoding="utf-8")
+assert '<meta name="tamkeen-observatory-release" content="1.1.0">' in html
+assert "تمكين 360 — المرصد المدرسي" in html
+if "function renderAdminHome1592(" in html:
+    assert "V16.9.25" in html and 'teacher360-live-v3.js?v=16.9.25' in html
+else:
+    assert "الإصدار 4.1.44" in html and "obs.overviewHeading(grid)" in html
 module=re.search(r'<script id="tamkeen-observatory-v1">([\s\S]*?)</script>',html).group(1)
 def between(start,end):
     a=html.index(start)
@@ -60,6 +66,9 @@ with sync_playwright() as p:
            window.teacherRoot=t;
         }""")
         assert page.evaluate("teacherRoot.querySelectorAll('.qteacher-groups').length===1 && !teacherRoot.querySelector('.obs360-groups')")
+    if "function renderAdminHome1592(" not in html:
+        page.evaluate("""()=>{const r=$('content'),g=el('div');g.className='qlead-metrics';r.prepend(g);TamkeenObservatoryV1.overviewHeading(g);TamkeenObservatoryV1.overviewHeading(g)}""")
+    expect(page.get_by_role("heading",name="المؤشرات والتنبيهات والأعمال اليومية",exact=True)).to_have_count(1)
     expect(page.locator(".obs360-domain")).to_have_count(6)
     expect(page.locator(".obs360-domain[open]")).to_have_count(1)
     search=page.get_by_role("searchbox",name="بحث في خدمات المرصد")
