@@ -24,8 +24,16 @@ window.fetch=async(url,opt)=>{
    data={id:'synthetic'};
   }else throw Error('Unexpected bell action:'+q.action);
  }else{
+  if(q.action==='cover_plan') {
+   const ready=profiles.some(x=>x.effective_from<=q.date);
+   data={date:q.date,staff_id:q.staff_id,timing_ready:ready,workload_ready:true,lessons:[
+     {period_no:1,subject:'رياضيات',classrooms:['فصل تجريبي'],lesson_start:'07:00',lesson_end:'07:40',affected:true,elapsed:true,candidates:[]},
+     {period_no:4,subject:'رياضيات',classrooms:['فصل تجريبي'],lesson_start:'09:25',lesson_end:'10:05',affected:true,elapsed:false,candidates:[{staff_id:'backup1',teacher:'بديل متاح تجريبي',exact_subject_match:true,department_match:true,weekly_lessons:20,daily_lessons:3,daily_cover:0,substitution_count:1,coverage_type:'teaching'}]}
+   ]};
+  }else{
   if(q.action!=='day')throw Error('No real cover actions permitted in this regression');
   const date=q.date||today;data={today,date,role,term:{start_date:'2026-08-01',end_date:'2027-01-16'},instruction_day:true,timing_ready:profiles.some(x=>x.effective_from<=date),teachers:[{id:'t1',name:'معلم تجريبي'}],requests:[],assignments:[],pending_dates:[],assignment_dates:[]};
+  }
  }
  return {ok:true,json:async()=>({ok:true,source_school_id:'school-test',data})};
 };
@@ -74,6 +82,9 @@ with sync_playwright() as p:
     page.evaluate("failSave=false")
     save.click()
     expect(direct).to_be_enabled()
+    expect(page.get_by_text("بديل متاح تجريبي",exact=True)).to_be_visible()
+    expect(page.get_by_text("حصة منتهية — لا تُسند بأثر رجعي",exact=True)).to_be_visible()
+    assert page.evaluate("calls.some(x=>x.action==='cover_plan')")
     expect(page.locator(".tsops27-fields select").nth(0)).to_have_value("t1")
     expect(page.locator(".tsops27 textarea")).to_have_value("ملاحظة تجريبية")
     assert page.evaluate("profiles[0].slots[7].end_time")=="12:45"
