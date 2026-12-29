@@ -6,9 +6,9 @@ html=Path("index.html").read_text(encoding="utf-8")
 assert '<meta name="tamkeen-observatory-release" content="1.1.0">' in html
 assert "تمكين 360 — المرصد المدرسي" in html
 if "function renderAdminHome1592(" in html:
-    assert "V16.9.25" in html and 'teacher360-live-v3.js?v=16.9.25' in html
+    assert "V16.9.26" in html and 'teacher360-live-v3.js?v=16.9.26' in html
 else:
-    assert "الإصدار 4.1.44" in html and "obs.overviewHeading(grid)" in html
+    assert "الإصدار 4.1.45" in html and "obs.overviewHeading(grid)" in html
 module=re.search(r'<script id="tamkeen-observatory-v1">([\s\S]*?)</script>',html).group(1)
 def between(start,end):
     a=html.index(start)
