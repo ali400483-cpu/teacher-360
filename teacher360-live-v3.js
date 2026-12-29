@@ -596,7 +596,7 @@ async function fieldReport(root,school,initialDate=null,initialDuty=null,demo=nu
 function mountNotice(host,db,opts={}){
  if(!host||!db||!opts.ownerId)return;
  const previous=host.querySelector('#t360-live-notice-v2');if(previous)previous.remove();
- const wrap=el("div");wrap.id="t360-live-notice-v2";wrap.className="t360LiveNoticeWrap";
+ const wrap=el("div");wrap.id="t360-live-notice-v2";wrap.className="t360LiveNoticeWrap";wrap.dataset.obsState="loading";
  const trigger=button("تنبيهات LIVE",()=>{details.hidden=!details.hidden;if(!details.hidden)void refresh();});
  trigger.setAttribute("aria-expanded","false");trigger.addEventListener("click",()=>trigger.setAttribute("aria-expanded",String(!details.hidden)));
  const details=el("div");details.className="t360LiveNoticeDetails";details.hidden=true;wrap.append(trigger,details);host.append(wrap);
@@ -614,7 +614,7 @@ function mountNotice(host,db,opts={}){
    const token=session.access_token;
    const bridge=await call("bridge",token,{action:"check"});
    const school=bridge.schools?.find(x=>x.source_school_id==="5e196ab7-11e4-46d0-9957-e1ccc4b8c498"&&x.can_view);
-   if(!school||!current())return;
+   if(!current())return;if(!school)throw Error("SCHOOL_DENIED");
    const id=school.source_school_id,date=nextSchoolDate(),admin=school.can_edit===true;
    const requests=[call("operations",token,{action:"day",source_school_id:id,date}),admin?call("field-report",token,{action:"alerts",source_school_id:id,payload:{}}):call("operations",token,{action:"supervision_day",source_school_id:id,date})];
    const r=await Promise.allSettled(requests);if(!current())return;
@@ -622,11 +622,12 @@ function mountNotice(host,db,opts={}){
    const second=r[1].status==="fulfilled"&&r[1].value.ok===true?r[1].value.data:null;
    const rows=admin?[["طلبات بانتظار المراجعة",ops?((ops.pending_dates||[]).reduce((n,x)=>n+Number(x.count||0),0)):null,"absence"],["تنبيهات التقرير المفتوحة",second?second.filter(x=>x.status!=="resolved").length:null,"report"]]:[["إشعارات الانتظار",ops?(ops.due_notifications||[]).length:null,"waiting"],["تكليفات الإشراف غير المؤكدة",second?(second.duties||[]).filter(x=>x.status==="assigned"&&!x.acknowledged_at).length:null,"supervision"]];
    const total=rows.reduce((n,x)=>n+(x[1]||0),0),unknown=rows.some(x=>x[1]===null);
+   if(admin){wrap.dataset.obsState=unknown?"partial":"ready";wrap.dataset.obsPending=Array.isArray(ops?.pending_dates)&&ops.pending_dates.every(x=>Number.isInteger(Number(x.count))&&Number(x.count)>=0)?String(rows[0][1]):"";wrap.dataset.obsReport=rows[1][1]===null?"":String(rows[1][1]);}
    trigger.textContent="🔔 تنبيهات LIVE"+(total?" ("+total+")":unknown?" (—)":"");trigger.classList.toggle("t360LiveHasAlert",total>0);
    details.replaceChildren();
    for(const [name,count,key] of rows)details.append(button(name+" — "+(count===null?"غير متاح":count),()=>{details.hidden=true;trigger.setAttribute("aria-expanded","false");opts.onOpen?.(key);}));
    if(unknown)details.append(el("p","بعض بيانات التنبيهات غير متاحة الآن."));
-  }catch(e){if(current()){trigger.textContent="🔔 تنبيهات LIVE (—)";trigger.classList.remove("t360LiveHasAlert");details.replaceChildren(el("p","تعذر تحديث التنبيهات."));}}
+  }catch(e){if(current()){wrap.dataset.obsState="error";delete wrap.dataset.obsPending;delete wrap.dataset.obsReport;trigger.textContent="🔔 تنبيهات LIVE (—)";trigger.classList.remove("t360LiveHasAlert");details.replaceChildren(el("p","تعذر تحديث التنبيهات."));}}
   finally{pending=false;}
  }
  const timer=setInterval(()=>{if(!current()){closed=true;clearInterval(timer);wrap.remove();return;}if(document.visibilityState==="visible")void refresh();},60000);
