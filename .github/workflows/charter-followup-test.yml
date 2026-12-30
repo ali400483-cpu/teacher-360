@@ -5,6 +5,7 @@ on:
     paths:
       - 'index.html'
       - 'tests/charter-followup-browser.test.mjs'
+      - 'tests/evidence-charter-route-v70.test.mjs'
       - '.github/workflows/charter-followup-test.yml'
   workflow_dispatch:
 permissions:
@@ -17,6 +18,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Verify authenticated evidence deep link
+        run: node --test tests/evidence-charter-route-v70.test.mjs
       - name: Install pinned browser dependency
         run: |
           npm install --no-save --ignore-scripts playwright@1.56.1
