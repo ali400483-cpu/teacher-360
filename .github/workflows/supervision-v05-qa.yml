@@ -1,0 +1,27 @@
+name: Supervision V05 isolated browser verification
+on:
+  push:
+    branches: [qa-supervision-v05-20270102]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install pinned browser tooling
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
+          python -m pip install playwright==1.56.0
+          python -m playwright install chromium
+      - name: Supervision synthetic teacher and administrator at desktop and mobile widths
+        run: node tests/supervision-v05-browser.cjs
+      - name: Protected existing browser regressions
+        run: |
+          python tests/timing-coverage-regression.py
+          python tests/coverage-selection-regression.py
+          python tests/observatory-regression.py
