@@ -1,5 +1,7 @@
 const {chromium}=require("playwright");const assert=require("node:assert/strict");const fs=require("node:fs");
-const school="11111111-2222-4333-8444-555555555555";
+// Read the school routing identifier already present in the tested source; every returned record is synthetic.
+const noticeSource=fs.readFileSync("teacher360-live-v3.js","utf8").split("function mountNotice(")[1];
+const school=noticeSource.match(/source_school_id==="([0-9a-f-]+)"&&x\.can_view/)[1];
 const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Riyadh"}).format(new Date());
 const tomorrow=new Date(today+"T12:00:00Z");tomorrow.setUTCDate(tomorrow.getUTCDate()+1);const future=tomorrow.toISOString().slice(0,10);
 const prev=new Date(today+"T12:00:00Z");prev.setUTCDate(prev.getUTCDate()-1);const yesterday=prev.toISOString().slice(0,10);
@@ -75,7 +77,7 @@ const id="synthetic-duty";
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"teacher layout overflow "+width);
   // Personal daily notices: only today's approved coverage and today's duties (even acknowledged).
   await page.evaluate(()=>{window.T360Live.mountNotice(document.querySelector("#notice"),db,{ownerId:"synthetic",isCurrent:()=>true,onOpen:()=>{}});});
-  await page.getByRole("button",{name:"🔔 تنبيهات LIVE (2)",exact:true}).click();
+  await page.getByRole("button",{name:"🔔 تنبيهات LIVE (2)",exact:true}).click({timeout:8000}).catch(async e=>{console.error("Notice fixture state",await page.locator("#notice").innerText(),await page.evaluate(()=>window.state.calls.slice(-4)));throw e;});
   await page.getByRole("button",{name:"تأمين الحصص اليوم — 1",exact:true}).waitFor();
   await page.getByRole("button",{name:"الإشراف اليومي — 1",exact:true}).waitFor();
   assert.equal(await page.evaluate(()=>window.state.noticeDate),today);
