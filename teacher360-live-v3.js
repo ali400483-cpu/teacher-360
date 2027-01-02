@@ -682,17 +682,63 @@ async function fieldReport(root,school,initialDate=null,initialDuty=null,demo=nu
  const admin=school.role==="school_admin",ratings={good:"جيد",fair:"متوسط",poor:"يحتاج معالجة",not_applicable:"لا ينطبق",not_observed:"لم يرصد"},priorities={normal:"عادي",important:"مهم",urgent:"عاجل"};
  const observed=r=>["good","fair","poor"].includes(r);
  const style=el("style");style.textContent=`
- .tlField05{--fr-green:#176b45;--fr-ink:#244b4c;--fr-line:#dce7e3;--fr-muted:#677b79;color:var(--fr-ink);max-width:1180px;margin:auto}
- .tlField05 .fr-hero{padding:18px 20px;background:#184c42;color:white;border-radius:14px;margin-bottom:14px}.tlField05 .fr-hero h2{margin:0 0 8px;color:white}.tlField05 .fr-hero p{margin:0;line-height:1.65;color:#e4f2ed}
- .tlField05 .fr-card{margin:12px 0;padding:16px;background:#fff;border:1px solid var(--fr-line);border-radius:12px;box-shadow:0 2px 9px #16483f09;overflow-wrap:anywhere}
- .tlField05 .fr-card h3{margin:0 0 10px;color:var(--fr-ink);font-size:1.05rem}.tlField05 .fr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
- .tlField05 .fr-metric{padding:12px;border:1px solid var(--fr-line);background:#f4f9f6;border-radius:9px}.tlField05 .fr-metric strong{display:block;font-size:1.7rem;color:var(--fr-green);font-variant-numeric:tabular-nums}.tlField05 .fr-metric small{color:var(--fr-muted)}
- .tlField05 .fr-status{display:inline-block;padding:5px 9px;border-radius:999px;background:#edf0ef;color:#506660;font-weight:700;font-size:.85rem}.tlField05 .fr-status[data-state=submitted],.tlField05 .fr-status[data-state=good]{background:#d9f0e1;color:#16623b}.tlField05 .fr-status[data-state=draft],.tlField05 .fr-status[data-state=fair]{background:#fff0cb;color:#795600}.tlField05 .fr-status[data-state=poor]{background:#fce3df;color:#a22c21}
- .tlField05 .fr-bar{display:flex;height:12px;width:100%;border-radius:6px;overflow:hidden;background:#edf0ef;margin:6px 0}.tlField05 .fr-bar span{display:block;height:100%}.tlField05 .fr-item{margin:9px 0;padding:10px 0;border-bottom:1px solid var(--fr-line)}.tlField05 .fr-item:last-child{border-bottom:none}.tlField05 .fr-item p{margin:5px 0;white-space:pre-wrap}
- .tlField05 .fr-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}.tlField05 .fr-muted{font-size:.88rem;color:var(--fr-muted);line-height:1.6}.tlField05 .fr-actions{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;padding:10px;border:1px solid var(--fr-line);border-radius:10px;margin-top:10px;z-index:2}.tlField05 .fr-actions button{flex:1;min-width:130px}.tlField05 .fr-primary{background:var(--fr-green);color:white;border:1px solid var(--fr-green)}.tlField05 .fr-warning{background:#fff4dc;border:1px solid #e8cd91;padding:10px;border-radius:8px;color:#72531c;line-height:1.65}
- .tlField05 .fr-editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px}.tlField05 .fr-editor-grid .fr-card{margin:0}.tlField05 .fr-editor-grid select,.tlField05 textarea{width:100%;min-width:0}.tlField05 .fr-urgent{border-color:#b43b31;background:#fff6f4}
- @media(max-width:580px){.tlField05{padding:4px}.tlField05 .fr-card,.tlField05 .fr-hero{padding:12px}.tlField05 .fr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tlField05 .fr-actions{position:static}.tlField05 .fieldrow label{min-width:0}}
- `;panel.append(style);
+ .tlField05{--fr-green:#176b45;--fr-ink:#163f46;--fr-muted:#48666a;--fr-line:#c4dbd7;--fr-base:#eaf3f0;--fr-accent:#207d73;box-sizing:border-box;background:var(--fr-base);border:1px solid #ccdfda;border-radius:18px;color:var(--fr-ink);max-width:1180px;margin:12px auto;padding:16px;line-height:1.6}
+ .tlField05 *, .tlField05 *:before,.tlField05 *:after{box-sizing:border-box}
+ .tlField05 .fr-hero{padding:22px 24px;background:linear-gradient(112deg,#123b43,#116a61 76%,#218477);color:#fff;border-radius:16px;margin-bottom:18px;border-bottom:4px solid #79c0aa;box-shadow:0 5px 12px #17474020}
+ .tlField05 .fr-hero h2{margin:0 0 8px;font-size:clamp(1.2rem,3vw,1.6rem);color:#fff;letter-spacing:0}
+ .tlField05 .fr-hero p{margin:0;line-height:1.65;color:#e7f7f1}
+ .tlField05>.fieldrow{background:#d7e9e4;border:1px solid #bfd7d1;border-radius:12px;padding:10px 12px;margin-bottom:12px;align-items:end}
+ .tlField05>.fieldrow label{font-weight:bold;color:#163f46;margin:0}
+ .tlField05 input,.tlField05 select,.tlField05 textarea{color:#163f46;background:#f2f8f6;border:1px solid #9cbfb7;border-radius:8px;padding:9px;max-width:100%}
+ .tlField05 input:focus,.tlField05 select:focus,.tlField05 textarea:focus,.tlField05 button:focus-visible{outline:3px solid #218477;outline-offset:2px}
+ .tlField05 button{background:#dceee7;color:#194f43;border:1px solid #a5cbbd;border-radius:8px;font-weight:700;min-height:40px}
+ .tlField05 button:hover:not(:disabled){background:#c9e5d9}
+ .tlField05>p[role=status]{color:#15546b;background:#dfeff3;border-inline-start:4px solid #448faf;padding:9px 12px;border-radius:8px;margin:10px 0;font-weight:600}
+ .tlField05 .fr-card{margin:13px 0;padding:16px;background:#f3f8f5;border:1px solid #c7dcd5;border-radius:12px;box-shadow:0 2px 8px #14493f0c;overflow-wrap:anywhere}
+ .tlField05 .fr-card h3{margin:0 0 12px;padding:0 0 8px;border-bottom:1px solid #c7dcd5;color:#154f4a;font-size:1.08rem}
+ .tlField05 .fr-card[data-section="summary"]{background:#dfeee9;border-color:#bdd8ce}
+ .tlField05 .fr-card[data-section="indicators"]{background:#e5f0f1;border-color:#bdd8d9}
+ .tlField05 .fr-card[data-section="staff"]{background:#eae7f6;border-color:#cec7e5}
+ .tlField05 .fr-card[data-section="alerts"]{background:#f4ead4;border-color:#dbc69c}
+ .tlField05 .fr-card[data-section="alerts"] h3{color:#775413;border-color:#dbc69c}
+ .tlField05 .fr-card[data-section="staff"] h3{color:#514583;border-color:#cec7e5}
+ .tlField05 .fr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+ .tlField05 .fr-metric{--tone:#28768a;--tone-bg:#dcecf3;--tone-text:#174b68;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:92px;padding:12px;border:1px solid color-mix(in srgb,var(--tone) 28%,#d9e0de);border-top:4px solid var(--tone);background:var(--tone-bg);border-radius:10px;color:var(--tone-text)}
+ .tlField05 .fr-metric[data-tone=teal]{--tone:#228276;--tone-bg:#d2ebe3;--tone-text:#14584d}.tlField05 .fr-metric[data-tone=green]{--tone:#258854;--tone-bg:#d8eedb;--tone-text:#145a31}.tlField05 .fr-metric[data-tone=amber]{--tone:#b18128;--tone-bg:#f5e9c9;--tone-text:#6d4d16}.tlField05 .fr-metric[data-tone=slate]{--tone:#657e85;--tone-bg:#e1eaeb;--tone-text:#3b5960}.tlField05 .fr-metric[data-tone=purple]{--tone:#8072b2;--tone-bg:#e6e0f5;--tone-text:#514382}
+ .tlField05 .fr-metric strong{display:block;font-size:1.85rem;line-height:1.1;color:var(--tone-text);font-variant-numeric:tabular-nums}
+ .tlField05 .fr-metric small{color:var(--tone-text);font-size:.88rem;font-weight:700}
+ .tlField05 .fr-status{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid #b9cdcb;background:#e2edeb;color:#405e60;font-weight:700;font-size:.86rem}
+ .tlField05 .fr-status[data-state=submitted],.tlField05 .fr-status[data-state=good]{background:#d0ead8;color:#14572f;border-color:#92c8a3}
+ .tlField05 .fr-status[data-state=draft],.tlField05 .fr-status[data-state=fair]{background:#f8e5b8;color:#6c4a10;border-color:#dab976}
+ .tlField05 .fr-status[data-state=poor]{background:#f7dcd6;color:#922d25;border-color:#e2a49b}
+ .tlField05 .fr-status[data-state=not_applicable]{background:#e5e0f4;color:#504480;border-color:#c6bce4}
+ .tlField05 .fr-item{margin:8px 0;padding:11px 12px;background:#edf5f1;border:1px solid #d0e2dc;border-radius:8px}
+ .tlField05 .fr-card[data-section=indicators] .fr-item{background:#f0f7f6;border-color:#c4dcda}
+ .tlField05 .fr-card[data-section=staff] .fr-item{background:#f0edf8;border-color:#d4cce8}
+ .tlField05 .fr-item p{margin:5px 0;white-space:pre-wrap}
+ .tlField05 .fr-bar{display:flex;height:12px;width:100%;border:1px solid #cedfdb;border-radius:8px;overflow:hidden;background:#d9e7e2;margin:7px 0}
+ .tlField05 .fr-bar span{display:block;height:100%}
+ .tlField05 .fr-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
+ .tlField05 .fr-muted{font-size:.88rem;color:#426367;line-height:1.65}
+ .tlField05 .fr-progress{height:10px;background:#d1e5dc;border-radius:9px;overflow:hidden;margin:6px 0 10px}
+ .tlField05 .fr-progress span{height:100%;display:block;border-radius:9px;background:#288758;transition:width .18s ease}
+ .tlField05 .fr-actions{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:#d4e8df;padding:10px;border:1px solid #a7cabe;border-radius:10px;margin-top:12px;z-index:2;box-shadow:0 -4px 12px #21483d12}
+ .tlField05 .fr-actions button{flex:1;min-width:130px}.tlField05 .fr-primary{background:#176c47;color:#fff;border:1px solid #165e40}
+ .tlField05 .fr-primary:hover:not(:disabled){background:#105c3b}
+ .tlField05 .fr-warning{background:#f9ebc7;border:1px solid #d9bc76;border-inline-start:4px solid #bf8d2c;padding:10px;border-radius:8px;color:#705016;line-height:1.65}
+ .tlField05 .fr-editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}
+ .tlField05 .fr-editor-grid .fr-card{margin:0;border-inline-start:5px solid #8eaca8;background:#e3efeb;transition:background .15s,border-color .15s}
+ .tlField05 .fr-editor-grid .fr-card[data-rating=good]{background:#dcefe0;border-color:#80bd93;border-inline-start-color:#278653}
+ .tlField05 .fr-editor-grid .fr-card[data-rating=fair]{background:#f7ecd0;border-color:#d7ba81;border-inline-start-color:#ae7e25}
+ .tlField05 .fr-editor-grid .fr-card[data-rating=poor]{background:#f7e3df;border-color:#dcb0a8;border-inline-start-color:#ad4238}
+ .tlField05 .fr-editor-grid .fr-card[data-rating=not_applicable]{background:#e9e4f4;border-color:#c8bce2;border-inline-start-color:#8070b4}
+ .tlField05 .fr-editor-grid .fr-card.fr-urgent,.tlField05 .fr-urgent{border:2px solid #b43b31;background:#fce9e5}
+ .tlField05 .fr-editor-grid .fr-card h3{font-size:1.05rem;margin-bottom:7px}
+ .tlField05 .fr-editor-grid select,.tlField05 textarea{width:100%;min-width:0;background:#f5faf7}
+ .tlField05 .fr-editor-grid label{color:#214b4d;font-size:.88rem;font-weight:700}
+ @media(max-width:580px){.tlField05{padding:8px;border-radius:12px;margin:6px auto}.tlField05 .fr-card,.tlField05 .fr-hero{padding:12px}.tlField05 .fr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tlField05 .fr-metric{padding:10px;min-height:85px}.tlField05 .fr-metric strong{font-size:1.5rem}.tlField05 .fr-actions{position:static}.tlField05 .fieldrow label{min-width:0}.tlField05>.fieldrow button{flex:1}}
+ @media(prefers-reduced-motion:reduce){.tlField05 *{transition:none!important}}
+`;panel.append(style);
  const hero=el("header");hero.className="fr-hero";hero.append(el("h2",admin?"التقرير الرقمي للإشراف اليومي":"تقرير الإشراف اليومي"),el("p",demo?"معاينة تجريبية منفصلة — لا تُرسل إلى المدرسة.":admin?"متابعة تكليفات المعلمين والتقارير المرسلة من المعلمين والإداريين.":"رصد عناصر الإشراف وحفظها وإرسال التقرير إلى الإدارة."));panel.append(hero);
  const date=el("input");date.type="date";date.value=initialDate||today();date.disabled=!!demo;
  const dateLabel=el("label","تاريخ التقرير");dateLabel.append(date);
@@ -718,14 +764,14 @@ async function fieldReport(root,school,initialDate=null,initialDuty=null,demo=nu
   }
  }
  function reportHeader(d,report){const head=card(d.location_name||"تقرير ميداني");const line=el("div");line.className="fr-line";line.append(el("strong",d.teacher_name||"المكلف"),badge(report.status,report.status==="submitted"?"مرسل":"مسودة"));head.append(line,el("p","التاريخ: "+d.duty_date+(d.notes?" · "+d.notes:"")));if(report.submitted_at)head.append(el("small","وقت الإرسال: "+new Date(report.submitted_at).toLocaleString("ar-SA",{timeZone:"Asia/Riyadh"})));return head;}
- function metric(label,value){const c=el("div");c.className="fr-metric";c.append(el("small",label),el("strong",String(value??"—")));return c;}
+ function metric(label,value,tone="blue"){const c=el("div");c.className="fr-metric";c.dataset.tone=tone;c.append(el("small",label),el("strong",String(value??"—")));return c;}
  function renderSummary(s,staffReports){
-  const summary=card("ملخص التقرير اليومي — "+date.value), metrics=el("div");metrics.className="fr-grid";
+  const summary=card("ملخص التقرير اليومي — "+date.value), metrics=el("div");summary.dataset.section="summary";metrics.className="fr-grid";
   const n=Number(s.assignments),submitted=Number(s.submitted),drafts=Number(s.drafts);
-  metrics.append(metric("تكليفات الإشراف",n),metric("تقارير المعلمين المرسلة",submitted),metric("مسودات المعلمين",drafts),metric("لم يبدأ التقرير",Math.max(0,n-submitted-drafts)),metric("إنجاز التكليفات",s.completion_pct==null?"—":s.completion_pct+"%"),metric("التقارير الإدارية المرسلة",staffReports.length));
+  metrics.append(metric("تكليفات الإشراف",n,"blue"),metric("تقارير المعلمين المرسلة",submitted,"green"),metric("مسودات المعلمين",drafts,"amber"),metric("لم يبدأ التقرير",Math.max(0,n-submitted-drafts),"slate"),metric("إنجاز التكليفات",s.completion_pct==null?"—":s.completion_pct+"%","teal"),metric("التقارير الإدارية المرسلة",staffReports.length,"purple"));
   summary.append(metrics);const hint=el("p","نسبة الإنجاز تخص تكليفات الإشراف فقط. التقارير الإدارية مستقلة عنها.");hint.className="fr-muted";summary.append(hint);
   if(!submitted&&!staffReports.length){const msg=el("p",date.value>today()?"التاريخ مستقبلي؛ تقارير المعاينة لا تظهر في سجل المدرسة.":"لا توجد تقارير فعلية مرسلة في التاريخ المحدد.");msg.className="fr-warning";summary.append(msg);}
-  const chart=card("نتائج عناصر التقرير الميداني"), counts=new Map(indicators.map(([key,name])=>[key,{name,good:0,fair:0,poor:0}]));
+  const chart=card("نتائج عناصر التقرير الميداني");chart.dataset.section="indicators";const counts=new Map(indicators.map(([key,name])=>[key,{name,good:0,fair:0,poor:0}]));
   for(const x of s.indicators||[]){const key=x.indicator_key||indicators.find(([,name])=>name===x.indicator_label)?.[0];if(!counts.has(key))continue;const y=counts.get(key);for(const k of ["good","fair","poor"])y[k]+=Number(x[k])||0;}
   for(const report of staffReports)for(const item of report.items||[]){if(counts.has(item.key)&&observed(item.rating))counts.get(item.key)[item.rating]++;}
   const legend=el("p","جيد (أخضر) · متوسط (ذهبي) · يحتاج معالجة (أحمر). النسبة من العناصر المرصودة فقط؛ غير المرصود ولا ينطبق لا يدخلان في التقييم.");legend.className="fr-muted";chart.append(legend);
@@ -746,11 +792,11 @@ async function fieldReport(root,school,initialDate=null,initialDuty=null,demo=nu
    const head=reportHeader(d,report);editor.replaceChildren(head);
    if(!report.editable){const detail=card("نتائج الرصد الميداني");renderReadOnly(report.items,detail);editor.append(detail);head.scrollIntoView({block:"start",behavior:"smooth"});return;}
    const itemMap=new Map((report.items||[]).map(x=>[x.key,x])),form=el("div");form.className="fr-editor-grid";const fields=[];
-   const progress=el("p");progress.className="fr-muted";head.append(progress);
+   const progress=el("p");progress.className="fr-muted";const progressTrack=el("div"),progressFill=el("span");progressTrack.className="fr-progress";progressTrack.setAttribute("role","progressbar");progressTrack.setAttribute("aria-label","استكمال عناصر الرصد");progressTrack.setAttribute("aria-valuemin","0");progressTrack.setAttribute("aria-valuemax",String(indicators.length));progressTrack.append(progressFill);head.append(progress,progressTrack);
    const payload=f=>({duty_id:d.assignment_id,key:f.key,rating:f.rating.value,priority:f.priority.value,observation:f.obs.value.trim()||null});
    const signature=x=>JSON.stringify([x.rating,x.priority,x.observation||null]);
-   function refresh(){const n=fields.filter(f=>observed(f.rating.value)||f.rating.value==="not_applicable").length,dirty=fields.filter(f=>signature(payload(f))!==f.saved).length;progress.textContent="تم تحديد "+n+" من "+indicators.length+" عناصر · "+dirty+" تعديلات غير محفوظة";}
-   for(const [key,name] of indicators){const old=itemMap.get(key),c=card(name),rating=choose(ratings,old?.rating||"not_observed"),priority=choose(priorities,old?.priority||"normal"),obs=el("textarea");obs.value=old?.observation||"";obs.maxLength=4000;obs.placeholder="ملاحظة أو إجراء متخذ (عند الحاجة)";const row=el("div");row.className="fieldrow";row.append(label("التقييم",rating),label("الأهمية",priority));c.append(row,label("الملاحظة",obs));const f={key,name,rating,priority,obs,saved:signature({rating:rating.value,priority:priority.value,observation:obs.value.trim()||null})};fields.push(f);for(const input of [rating,priority,obs])input.addEventListener("input",()=>{c.classList.toggle("fr-urgent",priority.value==="urgent");refresh();});c.classList.toggle("fr-urgent",priority.value==="urgent");form.append(c);}
+   function refresh(){const n=fields.filter(f=>observed(f.rating.value)||f.rating.value==="not_applicable").length,dirty=fields.filter(f=>signature(payload(f))!==f.saved).length;progress.textContent="تم تحديد "+n+" من "+indicators.length+" عناصر · "+dirty+" تعديلات غير محفوظة";progressTrack.setAttribute("aria-valuenow",String(n));progressFill.style.width=(100*n/indicators.length)+"%";}
+   for(const [key,name] of indicators){const old=itemMap.get(key),c=card(name),rating=choose(ratings,old?.rating||"not_observed"),priority=choose(priorities,old?.priority||"normal"),obs=el("textarea");obs.value=old?.observation||"";obs.maxLength=4000;obs.placeholder="ملاحظة أو إجراء متخذ (عند الحاجة)";const row=el("div");row.className="fieldrow";row.append(label("التقييم",rating),label("الأهمية",priority));c.append(row,label("الملاحظة",obs));const f={key,name,rating,priority,obs,saved:signature({rating:rating.value,priority:priority.value,observation:obs.value.trim()||null})};fields.push(f);for(const input of [rating,priority,obs])input.addEventListener("input",()=>{c.dataset.rating=rating.value;c.classList.toggle("fr-urgent",priority.value==="urgent");refresh();});c.dataset.rating=rating.value;c.classList.toggle("fr-urgent",priority.value==="urgent");form.append(c);}
    async function saveChanges(){const changed=fields.filter(f=>signature(payload(f))!==f.saved);const invalid=fields.find(f=>f.priority.value==="urgent"&&!f.obs.value.trim());if(invalid){status.textContent="أدخل ملاحظة عاجلة في عنصر: "+invalid.name;return false;}for(const f of changed){const p=payload(f);const saved=await request("save",p);if(!saved)throw Error("CONNECTION_FAILED");f.saved=signature(p);refresh();}return true;}
    const actions=el("div");actions.className="fr-actions";const save=button(demo?"حفظ مسودة تجريبية":"حفظ المسودة",()=>operation(async()=>{if(await saveChanges())status.textContent=demo?"تم حفظ المسودة داخل المعاينة.":"تم حفظ المسودة. يمكنك إكمالها لاحقًا.";}));
    const submit=button(demo?"إرسال التقرير التجريبي":"حفظ وإرسال التقرير",()=>operation(async()=>{if(!fields.some(f=>observed(f.rating.value))){displayError(Error("FIELD_EMPTY_REPORT"));return;}if(!confirm(demo?"إرسال التقرير داخل المعاينة فقط؟":"حفظ جميع التعديلات وإرسال التقرير للإدارة؟"))return;if(!await saveChanges())return;const ok=await request("submit",{duty_id:d.assignment_id});if(ok!==true)throw Error("FIELD_ALREADY_SUBMITTED");await load(demo?"تم إرسال التقرير التجريبي. افتح نتائج الإدارة التجريبية.":"تم إرسال التقرير إلى الإدارة بنجاح.");}));submit.className="fr-primary";actions.append(save,submit);editor.append(form,actions);refresh();head.scrollIntoView({block:"start",behavior:"smooth"});
@@ -766,9 +812,9 @@ async function fieldReport(root,school,initialDate=null,initialDuty=null,demo=nu
     const s=data[1],staffReports=Array.isArray(s.staff_reports)?s.staff_reports:[];renderSummary(s,staffReports);
     const teachers=card("تكليفات المعلمين وتقاريرهم");if(!data[0].length)teachers.append(el("p","لا توجد تكليفات إشراف في التاريخ المحدد."));
     for(const d of data[0]){const item=el("div");item.className="fr-item";const line=el("div");line.className="fr-line";line.append(el("strong",d.teacher_name||"المكلف"),badge(d.report_status||"pending",reportState(d)));item.append(line,el("p",(d.location_name||"—")+(d.notes?" · "+d.notes:"")));if(d.report_status==="submitted")item.append(button("عرض التقرير",()=>openReport(d)));teachers.append(item);}list.append(teachers);
-    const staff=card("التقارير الإدارية المرسلة");if(!staffReports.length)staff.append(el("p","لا توجد تقارير إدارية مرسلة لهذا التاريخ."));
+    const staff=card("التقارير الإدارية المرسلة");staff.dataset.section="staff";if(!staffReports.length)staff.append(el("p","لا توجد تقارير إدارية مرسلة لهذا التاريخ."));
     for(const r of staffReports){const c=el("details");c.className="fr-item";const summary=el("summary",r.author_name||"إداري");c.append(summary);renderReadOnly(r.items,c);staff.append(c);}list.append(staff);
-    const alerts=card("التنبيهات المهمة والعاجلة"),active=(data[2]||[]).filter(a=>a.status!=="resolved");if(!active.length)alerts.append(el("p","لا توجد تنبيهات مفتوحة."));
+    const alerts=card("التنبيهات المهمة والعاجلة");alerts.dataset.section="alerts";const active=(data[2]||[]).filter(a=>a.status!=="resolved");if(!active.length)alerts.append(el("p","لا توجد تنبيهات مفتوحة."));
     for(const a of active){const c=card(a.indicator_label+" — "+(a.priority==="urgent"?"عاجل":"مهم"));if(a.priority==="urgent")c.classList.add("fr-urgent");c.append(el("p",a.duty_date+" | "+a.location_name),el("p",a.observation));if(a.status==="open")c.append(button("تم الاطلاع",()=>operation(async()=>{const ok=await request("alert_action",{alert_id:a.alert_id,transition:"acknowledge"});if(ok!==true)throw Error("OPS_REQUEST_DENIED");await load("تم تسجيل الاطلاع.");})));
      const resolution=el("textarea");resolution.placeholder="الإجراء المتخذ";resolution.maxLength=4000;c.append(resolution,button("إغلاق التنبيه",()=>operation(async()=>{if(!resolution.value.trim()){displayError(Error("INVALID_REQUEST"));return;}if(!confirm("اعتماد معالجة التنبيه وإغلاقه؟"))return;const ok=await request("alert_action",{alert_id:a.alert_id,transition:"resolve",resolution:resolution.value.trim()});if(ok!==true)throw Error("OPS_REQUEST_DENIED");await load("تم تسجيل المعالجة.");})));alerts.append(c);}
     list.append(alerts);
