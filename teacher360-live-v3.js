@@ -677,69 +677,108 @@ async function t360FieldPreview(root,day,onBack=null){
  await show(false);
 }
 async function fieldReport(root,school,initialDate=null,initialDuty=null,demo=null){
- const panel=el("section");panel.className="t360liveField";root.append(panel);
+ const panel=el("section");panel.className="t360liveField tlField05";root.append(panel);
  const today=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Riyadh"}).format(new Date());
+ const admin=school.role==="school_admin",ratings={good:"جيد",fair:"متوسط",poor:"يحتاج معالجة",not_applicable:"لا ينطبق",not_observed:"لم يرصد"},priorities={normal:"عادي",important:"مهم",urgent:"عاجل"};
+ const observed=r=>["good","fair","poor"].includes(r);
+ const style=el("style");style.textContent=`
+ .tlField05{--fr-green:#176b45;--fr-ink:#244b4c;--fr-line:#dce7e3;--fr-muted:#677b79;color:var(--fr-ink);max-width:1180px;margin:auto}
+ .tlField05 .fr-hero{padding:18px 20px;background:#184c42;color:white;border-radius:14px;margin-bottom:14px}.tlField05 .fr-hero h2{margin:0 0 8px;color:white}.tlField05 .fr-hero p{margin:0;line-height:1.65;color:#e4f2ed}
+ .tlField05 .fr-card{margin:12px 0;padding:16px;background:#fff;border:1px solid var(--fr-line);border-radius:12px;box-shadow:0 2px 9px #16483f09;overflow-wrap:anywhere}
+ .tlField05 .fr-card h3{margin:0 0 10px;color:var(--fr-ink);font-size:1.05rem}.tlField05 .fr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+ .tlField05 .fr-metric{padding:12px;border:1px solid var(--fr-line);background:#f4f9f6;border-radius:9px}.tlField05 .fr-metric strong{display:block;font-size:1.7rem;color:var(--fr-green);font-variant-numeric:tabular-nums}.tlField05 .fr-metric small{color:var(--fr-muted)}
+ .tlField05 .fr-status{display:inline-block;padding:5px 9px;border-radius:999px;background:#edf0ef;color:#506660;font-weight:700;font-size:.85rem}.tlField05 .fr-status[data-state=submitted],.tlField05 .fr-status[data-state=good]{background:#d9f0e1;color:#16623b}.tlField05 .fr-status[data-state=draft],.tlField05 .fr-status[data-state=fair]{background:#fff0cb;color:#795600}.tlField05 .fr-status[data-state=poor]{background:#fce3df;color:#a22c21}
+ .tlField05 .fr-bar{display:flex;height:12px;width:100%;border-radius:6px;overflow:hidden;background:#edf0ef;margin:6px 0}.tlField05 .fr-bar span{display:block;height:100%}.tlField05 .fr-item{margin:9px 0;padding:10px 0;border-bottom:1px solid var(--fr-line)}.tlField05 .fr-item:last-child{border-bottom:none}.tlField05 .fr-item p{margin:5px 0;white-space:pre-wrap}
+ .tlField05 .fr-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}.tlField05 .fr-muted{font-size:.88rem;color:var(--fr-muted);line-height:1.6}.tlField05 .fr-actions{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;padding:10px;border:1px solid var(--fr-line);border-radius:10px;margin-top:10px;z-index:2}.tlField05 .fr-actions button{flex:1;min-width:130px}.tlField05 .fr-primary{background:var(--fr-green);color:white;border:1px solid var(--fr-green)}.tlField05 .fr-warning{background:#fff4dc;border:1px solid #e8cd91;padding:10px;border-radius:8px;color:#72531c;line-height:1.65}
+ .tlField05 .fr-editor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px}.tlField05 .fr-editor-grid .fr-card{margin:0}.tlField05 .fr-editor-grid select,.tlField05 textarea{width:100%;min-width:0}.tlField05 .fr-urgent{border-color:#b43b31;background:#fff6f4}
+ @media(max-width:580px){.tlField05{padding:4px}.tlField05 .fr-card,.tlField05 .fr-hero{padding:12px}.tlField05 .fr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tlField05 .fr-actions{position:static}.tlField05 .fieldrow label{min-width:0}}
+ `;panel.append(style);
+ const hero=el("header");hero.className="fr-hero";hero.append(el("h2",admin?"التقرير الرقمي للإشراف اليومي":"تقرير الإشراف اليومي"),el("p",demo?"معاينة تجريبية منفصلة — لا تُرسل إلى المدرسة.":admin?"متابعة تكليفات المعلمين والتقارير المرسلة من المعلمين والإداريين.":"رصد عناصر الإشراف وحفظها وإرسال التقرير إلى الإدارة."));panel.append(hero);
  const date=el("input");date.type="date";date.value=initialDate||today();date.disabled=!!demo;
  const dateLabel=el("label","تاريخ التقرير");dateLabel.append(date);
- const controls=el("div");controls.className="fieldrow";controls.append(dateLabel,button("تحديث",()=>load()));panel.append(controls);
+ const controls=el("div");controls.className="fieldrow";controls.append(dateLabel,button("تحديث",()=>{if(!busy)void load();}));panel.append(controls);
  const status=el("p");status.setAttribute("role","status");const list=el("div"),editor=el("div");panel.append(status,list,editor);
- if(!demo)controls.append(button("معاينة نموذج الرصد",()=>{editor.replaceChildren();++seq;void t360FieldPreview(editor,date.value,()=>editor.replaceChildren());}));
- const admin=school.role==="school_admin", ratings={good:"جيد",fair:"متوسط",poor:"يحتاج معالجة",not_applicable:"لا ينطبق",not_observed:"لم يرصد"},priorities={normal:"عادي",important:"مهم",urgent:"عاجل"};
- const err={AUTH_REQUIRED:"يلزم تسجيل الدخول مجددًا.",SCHOOL_DENIED:"لا توجد صلاحية لهذه المدرسة.",FIELD_NOT_STARTED:"لا يمكن فتح تقرير قبل تاريخ التكليف.",FIELD_ALREADY_SUBMITTED:"سبق إرسال التقرير.",FIELD_EMPTY_REPORT:"سجّل مؤشرًا ملاحظًا واحدًا على الأقل.",DUTY_NOT_ENDED:"يمكن إرسال التقرير بعد انتهاء فترة التكليف.",OPS_REQUEST_DENIED:"التقرير غير متاح لهذه الصلاحية.",CONNECTION_FAILED:"تعذر الاتصال بالخدمة."};
+ if(!demo)controls.append(button("معاينة نموذج الرصد (تجريبي)",()=>{if(busy)return;editor.replaceChildren();++seq;void t360FieldPreview(editor,date.value,()=>editor.replaceChildren());}));
+ const err={AUTH_REQUIRED:"يلزم تسجيل الدخول مجددًا.",AUTH_FAILED:"يلزم تسجيل الدخول مجددًا.",SCHOOL_DENIED:"لا توجد صلاحية لهذه المدرسة.",FIELD_NOT_STARTED:"لا يمكن إرسال تقرير قبل تاريخ التكليف.",FIELD_ALREADY_SUBMITTED:"سبق إرسال التقرير.",FIELD_EMPTY_REPORT:"سجّل مؤشرًا ملاحظًا واحدًا على الأقل.",DUTY_NOT_ENDED:"يمكن إرسال التقرير بعد انتهاء فترة التكليف.",OPS_REQUEST_DENIED:"التقرير غير متاح لهذه الصلاحية.",CONNECTION_FAILED:"تعذر الاتصال بالخدمة.",INVALID_REQUEST:"تحقق من اكتمال البيانات.",OPS_DENIED:"لا توجد صلاحية لهذه العملية."};
  let seq=0,busy=false;
  const request=async(action,payload={})=>{if(demo)return demo(action,payload);const r=await rpc("field-report",{action,payload,source_school_id:school.source_school_id});if(r.ok!==true||r.source_school_id!==school.source_school_id)throw Error("CONNECTION_FAILED");return r.data;};
- const card=title=>{const c=el("article");c.className="tile";c.append(el("h3",title));return c;};
+ const card=title=>{const c=el("article");c.className="fr-card";c.append(el("h3",title));return c;};
  const choose=(options,value)=>{const s=el("select");for(const [k,v] of Object.entries(options)){const o=el("option",v);o.value=k;s.append(o);}s.value=value;return s;};
  const label=(title,node)=>{const l=el("label",title);l.append(node);return l;};
+ const badge=(state,title)=>{const b=el("span",title);b.className="fr-status";b.dataset.state=state;return b;};
  const displayError=e=>{status.textContent=err[e.message]||"تعذر إتمام العملية؛ لم يتأكد الحفظ.";};
- async function operation(fn){if(busy)return;busy=true;try{await fn();}catch(e){displayError(e);}finally{busy=false;}}
+ async function operation(fn){if(busy)return;busy=true;const nodes=[...panel.querySelectorAll("button,input,select,textarea")].map(n=>[n,n.disabled]);nodes.forEach(([n])=>n.disabled=true);try{await fn();}catch(e){displayError(e);}finally{busy=false;nodes.forEach(([n,was])=>{if(n.isConnected)n.disabled=was;});}}
+ const reportState=d=>({submitted:"مرسل",draft:"مسودة"}[d.report_status]||"لم يبدأ");
+ function renderReadOnly(items,target){
+  const map=new Map((items||[]).map(x=>[x.key,x]));for(const [key,name] of indicators){
+   const item=map.get(key), row=el("div");row.className="fr-item";const line=el("div");line.className="fr-line";
+   line.append(el("strong",name),badge(item?.rating||"not_observed",ratings[item?.rating]||"لم يرصد"));row.append(line);
+   if(item?.priority&&item.priority!=="normal")row.append(el("p","الأهمية: "+(priorities[item.priority]||item.priority)));
+   if(item?.observation)row.append(el("p",item.observation));target.append(row);
+  }
+ }
+ function reportHeader(d,report){const head=card(d.location_name||"تقرير ميداني");const line=el("div");line.className="fr-line";line.append(el("strong",d.teacher_name||"المكلف"),badge(report.status,report.status==="submitted"?"مرسل":"مسودة"));head.append(line,el("p","التاريخ: "+d.duty_date+(d.notes?" · "+d.notes:"")));if(report.submitted_at)head.append(el("small","وقت الإرسال: "+new Date(report.submitted_at).toLocaleString("ar-SA",{timeZone:"Asia/Riyadh"})));return head;}
+ function metric(label,value){const c=el("div");c.className="fr-metric";c.append(el("small",label),el("strong",String(value??"—")));return c;}
+ function renderSummary(s,staffReports){
+  const summary=card("ملخص التقرير اليومي — "+date.value), metrics=el("div");metrics.className="fr-grid";
+  const n=Number(s.assignments),submitted=Number(s.submitted),drafts=Number(s.drafts);
+  metrics.append(metric("تكليفات الإشراف",n),metric("تقارير المعلمين المرسلة",submitted),metric("مسودات المعلمين",drafts),metric("لم يبدأ التقرير",Math.max(0,n-submitted-drafts)),metric("إنجاز التكليفات",s.completion_pct==null?"—":s.completion_pct+"%"),metric("التقارير الإدارية المرسلة",staffReports.length));
+  summary.append(metrics);const hint=el("p","نسبة الإنجاز تخص تكليفات الإشراف فقط. التقارير الإدارية مستقلة عنها.");hint.className="fr-muted";summary.append(hint);
+  if(!submitted&&!staffReports.length){const msg=el("p",date.value>today()?"التاريخ مستقبلي؛ تقارير المعاينة لا تظهر في سجل المدرسة.":"لا توجد تقارير فعلية مرسلة في التاريخ المحدد.");msg.className="fr-warning";summary.append(msg);}
+  const chart=card("نتائج عناصر التقرير الميداني"), counts=new Map(indicators.map(([key,name])=>[key,{name,good:0,fair:0,poor:0}]));
+  for(const x of s.indicators||[]){const key=x.indicator_key||indicators.find(([,name])=>name===x.indicator_label)?.[0];if(!counts.has(key))continue;const y=counts.get(key);for(const k of ["good","fair","poor"])y[k]+=Number(x[k])||0;}
+  for(const report of staffReports)for(const item of report.items||[]){if(counts.has(item.key)&&observed(item.rating))counts.get(item.key)[item.rating]++;}
+  const legend=el("p","جيد (أخضر) · متوسط (ذهبي) · يحتاج معالجة (أحمر). النسبة من العناصر المرصودة فقط؛ غير المرصود ولا ينطبق لا يدخلان في التقييم.");legend.className="fr-muted";chart.append(legend);
+  for(const [key,x] of counts){const total=x.good+x.fair+x.poor,row=el("div");row.className="fr-item";const line=el("div");line.className="fr-line";line.append(el("strong",x.name),el("strong",total?Math.round(100*x.good/total)+"% جيد":"لا توجد نتائج"));row.append(line);
+   const bar=el("div");bar.className="fr-bar";bar.setAttribute("aria-label",total?"جيد "+x.good+"، متوسط "+x.fair+"، يحتاج معالجة "+x.poor:"لا توجد نتائج");
+   if(total)for(const [k,color] of [["good","#278457"],["fair","#d4a242"],["poor","#b84a40"]]){const seg=el("span");seg.style.width=(100*x[k]/total)+"%";seg.style.background=color;bar.append(seg);}
+   const text=el("small","جيد: "+x.good+" | متوسط: "+x.fair+" | يحتاج معالجة: "+x.poor+" | المرصود: "+total);text.className="fr-muted";row.append(bar,text);chart.append(row);
+  }list.append(summary,chart);
+ }
+ function printReport(){const w=window.open("","_blank","width=1000,height=800");if(!w){status.textContent="تعذر فتح نافذة الطباعة.";return;}const doc=w.document;doc.documentElement.lang="ar";doc.documentElement.dir="rtl";doc.title="تقرير الإشراف اليومي — "+date.value;const st=doc.createElement("style");st.textContent="body{font:14px Tahoma,Arial,sans-serif;color:#244b4c;margin:20px}h1{font-size:20px}h3{font-size:15px}.fr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.fr-card,.fr-metric{border:1px solid #dce7e3;padding:10px;margin:8px 0;border-radius:6px;break-inside:avoid}.fr-metric strong{display:block;font-size:20px}.fr-item{border-bottom:1px solid #ddd;padding:5px 0;break-inside:avoid}.fr-bar{display:flex;height:10px;background:#eee;overflow:hidden}.fr-bar span{print-color-adjust:exact;-webkit-print-color-adjust:exact}.fr-status{font-weight:bold}p{overflow-wrap:anywhere;white-space:pre-wrap}@page{size:A4;margin:12mm}";doc.head.append(st);const h=doc.createElement("h1");h.textContent=doc.title;doc.body.append(h);for(const src of [list,...(editor.querySelector(".t360liveField")?[]:[editor])]){const copy=src.cloneNode(true);copy.querySelectorAll("button,input,textarea,select,style").forEach(n=>n.remove());copy.querySelectorAll("details").forEach(n=>n.open=true);doc.body.append(doc.importNode(copy,true));}w.print();}
+ if(admin&&!demo)controls.append(button("طباعة التقرير A4",printReport));
  async function openReport(d){
-   const n=++seq;editor.replaceChildren(el("p","جارٍ تحميل التقرير…"));
-   if(!demo&&!admin&&d.report_status!=="submitted"&&d.duty_date>today()){editor.replaceChildren();await t360FieldPreview(editor,d.duty_date,()=>editor.replaceChildren());return;}
-   try{
-    if(!d.report_id&&!admin)await request("open",{duty_id:d.assignment_id});
-    const report=await request("read",{duty_id:d.assignment_id});if(n!==seq||!panel.isConnected)return;
-    editor.replaceChildren(el("h2","التقرير — "+d.location_name),el("p",report.status==="submitted"?"مرسل":"مسودة"));
-    const itemMap=new Map(report.items.map(x=>[x.key,x]));
-    for(const [key,name] of indicators){
-      const old=itemMap.get(key);
-      if(!report.editable){if(old){const c=card(name);c.append(el("p",ratings[old.rating]||old.rating),el("p",priorities[old.priority]||old.priority),el("p",old.observation||""));editor.append(c);}continue;}
-      const c=card(name),row=el("div");row.className="fieldrow";
-      const rating=choose(ratings,old?.rating||"not_observed"),priority=choose(priorities,old?.priority||"normal"),obs=el("textarea");obs.value=old?.observation||"";obs.maxLength=4000;
-      row.append(label("التقييم",rating),label("الأهمية",priority));c.append(row,label("الملاحظة",obs));const feedback=el("p");feedback.setAttribute("role","status");
-      c.append(button(demo?"حفظ المؤشر (تجريبي)":"حفظ المؤشر",()=>operation(async()=>{
-       if(priority.value==="urgent"&&!obs.value.trim()){feedback.textContent="أدخل الملاحظة العاجلة.";return;}
-       await request("save",{duty_id:d.assignment_id,key,rating:rating.value,priority:priority.value,observation:obs.value.trim()||null});feedback.textContent="تم حفظ المؤشر.";
-      })),feedback);editor.append(c);
-    }
-    if(report.editable)editor.append(button(demo?"إرسال التقرير التجريبي":"إرسال التقرير",()=>operation(async()=>{if(!confirm(demo?"إرسال التقرير داخل المعاينة فقط؟":"اعتماد المؤشرات المحفوظة وإرسال التقرير للإدارة؟"))return;const ok=await request("submit",{duty_id:d.assignment_id});if(ok!==true)throw Error("FIELD_ALREADY_SUBMITTED");await load(demo?"تم إرسال التقرير التجريبي. افحص نتائج الإدارة التجريبية.":"تم إرسال التقرير.");})));
-    editor.scrollIntoView({block:"start",behavior:"smooth"});
-   }catch(e){if(n===seq&&panel.isConnected){editor.replaceChildren();displayError(e);}}
+  if(busy)return;const n=++seq;editor.replaceChildren(el("p","جارٍ تحميل التقرير…"));
+  if(!demo&&!admin&&d.report_status!=="submitted"&&d.duty_date>today()){editor.replaceChildren();await t360FieldPreview(editor,d.duty_date,()=>editor.replaceChildren());return;}
+  try{
+   if(!d.report_id&&!admin)await request("open",{duty_id:d.assignment_id});
+   const report=await request("read",{duty_id:d.assignment_id});if(n!==seq||!panel.isConnected)return;
+   const head=reportHeader(d,report);editor.replaceChildren(head);
+   if(!report.editable){const detail=card("نتائج الرصد الميداني");renderReadOnly(report.items,detail);editor.append(detail);head.scrollIntoView({block:"start",behavior:"smooth"});return;}
+   const itemMap=new Map((report.items||[]).map(x=>[x.key,x])),form=el("div");form.className="fr-editor-grid";const fields=[];
+   const progress=el("p");progress.className="fr-muted";head.append(progress);
+   const payload=f=>({duty_id:d.assignment_id,key:f.key,rating:f.rating.value,priority:f.priority.value,observation:f.obs.value.trim()||null});
+   const signature=x=>JSON.stringify([x.rating,x.priority,x.observation||null]);
+   function refresh(){const n=fields.filter(f=>observed(f.rating.value)||f.rating.value==="not_applicable").length,dirty=fields.filter(f=>signature(payload(f))!==f.saved).length;progress.textContent="تم تحديد "+n+" من "+indicators.length+" عناصر · "+dirty+" تعديلات غير محفوظة";}
+   for(const [key,name] of indicators){const old=itemMap.get(key),c=card(name),rating=choose(ratings,old?.rating||"not_observed"),priority=choose(priorities,old?.priority||"normal"),obs=el("textarea");obs.value=old?.observation||"";obs.maxLength=4000;obs.placeholder="ملاحظة أو إجراء متخذ (عند الحاجة)";const row=el("div");row.className="fieldrow";row.append(label("التقييم",rating),label("الأهمية",priority));c.append(row,label("الملاحظة",obs));const f={key,name,rating,priority,obs,saved:signature({rating:rating.value,priority:priority.value,observation:obs.value.trim()||null})};fields.push(f);for(const input of [rating,priority,obs])input.addEventListener("input",()=>{c.classList.toggle("fr-urgent",priority.value==="urgent");refresh();});c.classList.toggle("fr-urgent",priority.value==="urgent");form.append(c);}
+   async function saveChanges(){const changed=fields.filter(f=>signature(payload(f))!==f.saved);const invalid=fields.find(f=>f.priority.value==="urgent"&&!f.obs.value.trim());if(invalid){status.textContent="أدخل ملاحظة عاجلة في عنصر: "+invalid.name;return false;}for(const f of changed){const p=payload(f);const saved=await request("save",p);if(!saved)throw Error("CONNECTION_FAILED");f.saved=signature(p);refresh();}return true;}
+   const actions=el("div");actions.className="fr-actions";const save=button(demo?"حفظ مسودة تجريبية":"حفظ المسودة",()=>operation(async()=>{if(await saveChanges())status.textContent=demo?"تم حفظ المسودة داخل المعاينة.":"تم حفظ المسودة. يمكنك إكمالها لاحقًا.";}));
+   const submit=button(demo?"إرسال التقرير التجريبي":"حفظ وإرسال التقرير",()=>operation(async()=>{if(!fields.some(f=>observed(f.rating.value))){displayError(Error("FIELD_EMPTY_REPORT"));return;}if(!confirm(demo?"إرسال التقرير داخل المعاينة فقط؟":"حفظ جميع التعديلات وإرسال التقرير للإدارة؟"))return;if(!await saveChanges())return;const ok=await request("submit",{duty_id:d.assignment_id});if(ok!==true)throw Error("FIELD_ALREADY_SUBMITTED");await load(demo?"تم إرسال التقرير التجريبي. افتح نتائج الإدارة التجريبية.":"تم إرسال التقرير إلى الإدارة بنجاح.");}));submit.className="fr-primary";actions.append(save,submit);editor.append(form,actions);refresh();head.scrollIntoView({block:"start",behavior:"smooth"});
+  }catch(e){if(n===seq&&panel.isConnected){editor.replaceChildren();displayError(e);}}
  }
  async function load(message=""){
-   const n=++seq;list.replaceChildren();editor.replaceChildren();status.textContent="جارٍ تحميل التقرير…";
-   try{
-    if(!date.value)throw Error("INVALID_REQUEST");
-    const data=await Promise.all([request("day",{date:date.value}),...(admin?[request("summary",{date:date.value}),request("alerts")]:[])]);
-    if(n!==seq||!panel.isConnected)return;status.textContent=message||"تم التحقق من صلاحية الحساب.";
-    if(admin){
-      const s=data[1],summary=card("ملخص التقرير اليومي");summary.append(el("p", "التكليفات: "+s.assignments+" | المرسلة: "+s.submitted+" | المسودات: "+s.drafts),el("p","نسبة الإنجاز: "+(s.completion_pct==null?"—":s.completion_pct+"%")));
-      for(const x of s.indicators||[])summary.append(el("p",x.indicator_label+": جيد "+x.good+"، متوسط "+x.fair+"، يحتاج معالجة "+x.poor));
-      list.append(summary);
-      const alerts=card("التنبيهات المهمة والعاجلة");const active=(data[2]||[]).filter(a=>a.status!=="resolved");
-      if(!active.length)alerts.append(el("p","لا توجد تنبيهات مفتوحة."));
-      for(const a of active){const c=card(a.indicator_label+" — "+(a.priority==="urgent"?"عاجل":"مهم"));if(a.priority==="urgent")c.classList.add("urgent");c.append(el("p",a.duty_date+" | "+a.location_name),el("p",a.observation));
-        if(a.status==="open")c.append(button("تم الاطلاع",()=>operation(async()=>{await request("alert_action",{alert_id:a.alert_id,transition:"acknowledge"});await load("تم تسجيل الاطلاع.");})));
-        const resolution=el("textarea");resolution.placeholder="الإجراء المتخذ";resolution.maxLength=4000;c.append(resolution,button("إغلاق التنبيه",()=>operation(async()=>{if(!resolution.value.trim()){displayError(Error("INVALID_REQUEST"));return;}if(!confirm("اعتماد معالجة التنبيه وإغلاقه؟"))return;await request("alert_action",{alert_id:a.alert_id,transition:"resolve",resolution:resolution.value.trim()});await load("تم تسجيل المعالجة.");})));alerts.append(c);
-      }list.append(alerts);
-    }
+  const n=++seq;list.replaceChildren();editor.replaceChildren();status.textContent="جارٍ تحميل التقرير…";
+  try{
+   if(!date.value)throw Error("INVALID_REQUEST");
+   const data=await Promise.all([request("day",{date:date.value}),...(admin?[request("summary",{date:date.value}),request("alerts")]:[])]);
+   if(n!==seq||!panel.isConnected)return;if(!Array.isArray(data[0]))throw Error("CONNECTION_FAILED");status.textContent=message||(demo?"بيانات معاينة تجريبية.":"بيانات المدرسة — "+date.value);
+   if(admin){
+    const s=data[1],staffReports=Array.isArray(s.staff_reports)?s.staff_reports:[];renderSummary(s,staffReports);
+    const teachers=card("تكليفات المعلمين وتقاريرهم");if(!data[0].length)teachers.append(el("p","لا توجد تكليفات إشراف في التاريخ المحدد."));
+    for(const d of data[0]){const item=el("div");item.className="fr-item";const line=el("div");line.className="fr-line";line.append(el("strong",d.teacher_name||"المكلف"),badge(d.report_status||"pending",reportState(d)));item.append(line,el("p",(d.location_name||"—")+(d.notes?" · "+d.notes:"")));if(d.report_status==="submitted")item.append(button("عرض التقرير",()=>openReport(d)));teachers.append(item);}list.append(teachers);
+    const staff=card("التقارير الإدارية المرسلة");if(!staffReports.length)staff.append(el("p","لا توجد تقارير إدارية مرسلة لهذا التاريخ."));
+    for(const r of staffReports){const c=el("details");c.className="fr-item";const summary=el("summary",r.author_name||"إداري");c.append(summary);renderReadOnly(r.items,c);staff.append(c);}list.append(staff);
+    const alerts=card("التنبيهات المهمة والعاجلة"),active=(data[2]||[]).filter(a=>a.status!=="resolved");if(!active.length)alerts.append(el("p","لا توجد تنبيهات مفتوحة."));
+    for(const a of active){const c=card(a.indicator_label+" — "+(a.priority==="urgent"?"عاجل":"مهم"));if(a.priority==="urgent")c.classList.add("fr-urgent");c.append(el("p",a.duty_date+" | "+a.location_name),el("p",a.observation));if(a.status==="open")c.append(button("تم الاطلاع",()=>operation(async()=>{const ok=await request("alert_action",{alert_id:a.alert_id,transition:"acknowledge"});if(ok!==true)throw Error("OPS_REQUEST_DENIED");await load("تم تسجيل الاطلاع.");})));
+     const resolution=el("textarea");resolution.placeholder="الإجراء المتخذ";resolution.maxLength=4000;c.append(resolution,button("إغلاق التنبيه",()=>operation(async()=>{if(!resolution.value.trim()){displayError(Error("INVALID_REQUEST"));return;}if(!confirm("اعتماد معالجة التنبيه وإغلاقه؟"))return;const ok=await request("alert_action",{alert_id:a.alert_id,transition:"resolve",resolution:resolution.value.trim()});if(ok!==true)throw Error("OPS_REQUEST_DENIED");await load("تم تسجيل المعالجة.");})));alerts.append(c);}
+    list.append(alerts);
+   }else{
+    if(date.value>today()&&!demo){const warning=el("p","التاريخ المختار مستقبلي. المعاينة للتدريب فقط ولا تصل إلى المدير. يفتح التقرير الفعلي في يوم التكليف.");warning.className="fr-warning";list.append(warning);}
     if(!data[0].length){list.append(el("p","لا توجد تكليفات إشراف في التاريخ المحدد."));return;}
-    for(const d of data[0]){const c=card(d.location_name||"تكليف إشراف");c.append(el("p",d.teacher_name+" | "+(d.notes||"")),el("p","التقرير: "+({submitted:"مرسل",draft:"مسودة"}[d.report_status]||"لم يبدأ")));
-      if(admin?d.report_status==="submitted":(["assigned","completed"].includes(d.status)||d.report_status==="submitted"))c.append(button(admin||d.report_status==="submitted"?"عرض التقرير":!demo&&d.duty_date>today()?"معاينة التقرير (تجريبي)":"فتح التقرير",()=>openReport(d)));
-      list.append(c);
-    }
-    if(initialDuty){const target=data[0].find(d=>d.assignment_id===initialDuty);initialDuty=null;if(target&&!admin&&(["assigned","completed"].includes(target.status)||target.report_status==="submitted"))await openReport(target);}
-   }catch(e){if(n===seq&&panel.isConnected)displayError(e);}
+    for(const d of data[0]){const c=card(d.location_name||"تكليف إشراف");const line=el("div");line.className="fr-line";line.append(el("strong",d.teacher_name||"المكلف"),badge(d.report_status||"pending",reportState(d)));c.append(line,el("p",d.notes||""));if(["assigned","completed"].includes(d.status)||d.report_status==="submitted")c.append(button(d.report_status==="submitted"?"عرض التقرير":!demo&&d.duty_date>today()?"معاينة التقرير (تجريبي)":"فتح التقرير",()=>openReport(d)));list.append(c);}
+   }
+   if(initialDuty){const target=data[0].find(d=>d.assignment_id===initialDuty);initialDuty=null;if(target&&!admin&&(["assigned","completed"].includes(target.status)||target.report_status==="submitted"))await openReport(target);}
+  }catch(e){if(n===seq&&panel.isConnected)displayError(e);}
  }
  date.addEventListener("change",()=>{if(!busy)void load();});
  await load();
@@ -789,17 +828,18 @@ function mountNotice(host,db,opts={}){
    const bridge=await call("bridge",token,{action:"check"});
    const school=bridge.schools?.find(x=>x.source_school_id==="5e196ab7-11e4-46d0-9957-e1ccc4b8c498"&&x.can_view);
    if(!current())return;if(!school)throw Error("SCHOOL_DENIED");
-   const id=school.source_school_id,date=nextSchoolDate(),admin=school.can_edit===true;
+   const id=school.source_school_id,admin=school.can_edit===true,date=admin?nextSchoolDate():new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Riyadh"}).format(new Date());
    const requests=[call("operations",token,{action:"day",source_school_id:id,date}),admin?call("field-report",token,{action:"alerts",source_school_id:id,payload:{}}):call("operations",token,{action:"supervision_day",source_school_id:id,date})];
    const r=await Promise.allSettled(requests);if(!current())return;
    const ops=r[0].status==="fulfilled"&&r[0].value.ok===true?r[0].value.data:null;
    const second=r[1].status==="fulfilled"&&r[1].value.ok===true?r[1].value.data:null;
-   const rows=admin?[["طلبات بانتظار المراجعة",ops?((ops.pending_dates||[]).reduce((n,x)=>n+Number(x.count||0),0)):null,"absence"],["تنبيهات التقرير المفتوحة",second?second.filter(x=>x.status!=="resolved").length:null,"report"]]:[["إشعارات الانتظار",ops?(ops.due_notifications||[]).length:null,"waiting"],["تكليفات الإشراف غير المؤكدة",second?(second.duties||[]).filter(x=>x.status==="assigned"&&!x.acknowledged_at).length:null,"supervision"]];
+   const rows=admin?[["طلبات بانتظار المراجعة",ops?((ops.pending_dates||[]).reduce((n,x)=>n+Number(x.count||0),0)):null,"absence"],["تنبيهات التقرير المفتوحة",second?second.filter(x=>x.status!=="resolved").length:null,"report"]]:[["تأمين الحصص اليوم",ops?(ops.date===date?(ops.assignments||[]).filter(x=>["approved","completed"].includes(x.status)).length:0):null,"waiting"],["الإشراف اليومي",second?(second.duties||[]).filter(x=>x.date===date&&["assigned","completed"].includes(x.status)).length:null,"supervision"]];
    const total=rows.reduce((n,x)=>n+(x[1]||0),0),unknown=rows.some(x=>x[1]===null);
    if(admin){wrap.dataset.obsState=unknown?"partial":"ready";wrap.dataset.obsPending=Array.isArray(ops?.pending_dates)&&ops.pending_dates.every(x=>Number.isInteger(Number(x.count))&&Number(x.count)>=0)?String(rows[0][1]):"";wrap.dataset.obsReport=rows[1][1]===null?"":String(rows[1][1]);}
    trigger.textContent="🔔 تنبيهات LIVE"+(total?" ("+total+")":unknown?" (—)":"");trigger.classList.toggle("t360LiveHasAlert",total>0);
    details.replaceChildren();
-   for(const [name,count,key] of rows)details.append(button(name+" — "+(count===null?"غير متاح":count),()=>{details.hidden=true;trigger.setAttribute("aria-expanded","false");opts.onOpen?.(key);}));
+   for(const [name,count,key] of rows)if(admin||count===null||count>0)details.append(button(name+" — "+(count===null?"غير متاح":count),()=>{details.hidden=true;trigger.setAttribute("aria-expanded","false");opts.onOpen?.(key);}));
+   if(!admin&&!total&&!unknown)details.append(el("p","لا توجد تكليفات إشراف أو تأمين لليوم."));
    if(unknown)details.append(el("p","بعض بيانات التنبيهات غير متاحة الآن."));
   }catch(e){if(current()){wrap.dataset.obsState="error";delete wrap.dataset.obsPending;delete wrap.dataset.obsReport;trigger.textContent="🔔 تنبيهات LIVE (—)";trigger.classList.remove("t360LiveHasAlert");details.replaceChildren(el("p","تعذر تحديث التنبيهات."));}}
   finally{pending=false;}
